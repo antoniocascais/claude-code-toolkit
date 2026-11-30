@@ -27,6 +27,7 @@ My Claude Code configs — grab what you need.
 | `dispatch` | Serializes the current design discussion into an implementation spec and hands the build to the `executor` subagent |
 | `visual-explainer` | Renders a discussion, architecture, or wall of text as a self-contained HTML page |
 | `web-sandbox` | Runs web search and page fetches inside a Docker container instead of on the host, with every query logged |
+| `kernel-cve-check` | Kernel CVE exposure from the kernel.org CNA records for hosts trivy/arch-audit can't scan (Arch, Manjaro) — current vs candidate version, filtered to loaded/installed modules |
 
 ### Commands
 | Command | Description |
