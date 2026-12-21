@@ -57,7 +57,7 @@ Session continuity — keeps durable state from being summarized away by compact
 See [Surviving Compaction](#surviving-compaction) for how the four fit together. Requires `jq`.
 
 Statusline & telemetry:
-- `bin/claude_code_statusline.sh` — Statusline integration
+- `bin/claude_code_statusline.sh` — Statusline integration. Shows context use against the auto-compact window, plus session, weekly, and per-model limits when `/usage` reports them
 - `bin/claude_code_capture_usage.py` — Token usage capture for the statusline
 - `bin/claude_code_capture_context.py` — Context-window capture for the statusline
 

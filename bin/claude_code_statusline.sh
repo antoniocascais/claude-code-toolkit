@@ -4,7 +4,7 @@
 # Displays current directory, git branch, and model in a formatted status line
 
 # Configuration
-USAGE_LOG="/tmp/usage.log"
+USAGE_LOG="${USAGE_LOG:-/tmp/usage.log}"   # overridable so the parsers can be tested against fixtures
 USAGE_LOCK="/tmp/usage_refresh.lock"
 USAGE_SCRIPT="$HOME/.claude/claude_code_capture_usage.py"
 REFRESH_INTERVAL=300   # 5 minutes in seconds
@@ -198,27 +198,37 @@ format_token_warning() {
 
 # Format context window usage
 #
-# Claude Code reserves a 22.5% "autocompact buffer" for compaction operations.
-# This means compaction triggers at ~77.5% raw usage (77.5 + 22.5 = 100%).
-# We show RAW usage percentage but color-code based on proximity to compaction:
-#   - Green (0-40%):  plenty of room (effective 0-62%)
-#   - Yellow (41-55%): getting full (effective 63-77%)
-#   - Red (56%+):     compaction imminent (effective 78%+)
+# The harness computes used_percentage against CLAUDE_CODE_AUTO_COMPACT_WINDOW,
+# not context_window_size, so tokens come from current_usage and the denominator
+# is the effective window. Colors track distance to the autocompact trigger.
 format_ctx_usage() {
-    local used_pct=$(echo "$input" | jq -r '.context_window.used_percentage // 0')
     local window_size=$(echo "$input" | jq -r '.context_window.context_window_size // 0')
-
     [[ "$window_size" -eq 0 ]] && return
 
-    local total_k=$((window_size / 1000))
-    local used_k=$((window_size * used_pct / 100000))
+    local window=$window_size
+    local acw=${CLAUDE_CODE_AUTO_COMPACT_WINDOW:-0}
+    (( acw > 0 && acw < window )) && window=$acw
 
-    # Color based on proximity to compaction (buffer-aware thresholds)
-    local color="\e[38;5;119m"  # Green
-    if (( used_pct > 55 )); then
-        color="\e[38;5;196m"    # Red
-    elif (( used_pct > 40 )); then
-        color="\e[38;5;220m"    # Yellow
+    # current_usage is null before the first API call of a session
+    local used=$(echo "$input" | jq -r '.context_window.current_usage // empty
+        | (.input_tokens // 0) + (.cache_read_input_tokens // 0) + (.cache_creation_input_tokens // 0)')
+    local used_pct
+    if [[ -n "$used" ]]; then
+        used_pct=$((used * 100 / window))
+    else
+        used_pct=$(echo "$input" | jq -r '.context_window.used_percentage // 0')
+        used=$((window * used_pct / 100))
+    fi
+
+    local used_k=$((used / 1000))
+    local total_k=$((window / 1000))
+    local compact_at=${CLAUDE_AUTOCOMPACT_PCT_OVERRIDE:-78}
+
+    local color="\e[38;5;119m"      # Green
+    if (( used_pct >= compact_at - 10 )); then
+        color="\e[38;5;196m"        # Red: compaction imminent
+    elif (( used_pct >= compact_at - 25 )); then
+        color="\e[38;5;220m"        # Yellow
     fi
 
     echo "\e[38;5;246mctx:\e[0m ${color}${used_k}k/${total_k}k (${used_pct}%)\e[0m"
@@ -243,10 +253,18 @@ get_usage_error() {
 # "ResetsFeb12,12pm(Europe/Berlin)" -> "Feb 12, 12pm"
 normalize_reset_string() {
     local raw="$1"
+    # TUI scrapes leak raw control bytes (DECSC/DECRC, OSC payloads). Emitting them
+    # into the statusline moves the terminal cursor, so drop them before anything else.
+    raw=$(printf '%s' "$raw" | tr -d '\000-\037\177')
     raw=$(echo "$raw" | sed 's/^[[:space:]]*Resets *//')
     raw=$(echo "$raw" | sed 's/[[:space:]]*(.*$//')
     # Re-insert spaces: "Feb12,12pm" -> "Feb 12, 12pm"
     raw=$(echo "$raw" | sed 's/\([A-Za-z]\)\([0-9]\)/\1 \2/g; s/,\([^ ]\)/, \1/g')
+    # Refuse anything that isn't a date or a clock time — a bad parse must render
+    # nothing rather than dumping unrelated scrape text as a reset time.
+    if [[ ! "$raw" =~ ^[A-Za-z]{3}[[:space:]]*[0-9] ]] && [[ ! "$raw" =~ ^[0-9] ]]; then
+        return
+    fi
     echo "$raw"
 }
 
@@ -255,7 +273,9 @@ normalize_reset_string() {
 # portion (from "Current session" to just before "Current week").
 extract_session_section() {
     if [[ ! -f "$USAGE_LOG" ]]; then return; fi
-    grep -m 1 -o "Current session.*" "$USAGE_LOG" | \
+    grep -m 1 -A 2 -Ei "current ?session" "$USAGE_LOG" | \
+        tr '\n' ' ' | \
+        sed -E 's/.*[Cc]urrent ?[Ss]ession//' | \
         sed -E 's/[Cc]urrent ?[Ww]eek.*//'
 }
 
@@ -268,7 +288,30 @@ extract_week_section() {
     grep -m 1 -A 3 -Ei "current ?week ?\(?all ?models\)?" "$USAGE_LOG" | \
         tr '\n' ' ' | \
         sed -E 's/.*[Cc]urrent ?[Ww]eek ?\(?[Aa]ll ?[Mm]odels\)?//' | \
-        sed -E 's/[Cc]urrent ?[Ww]eek ?\(?[Ss]onnet.*//' | \
+        sed -E 's/[Cc]urrent ?[Ww]eek.*//' | \
+        sed -E 's/[Ee]xtra ?[Uu]sage.*//'
+}
+
+# Name of the per-model week meter, e.g. "Fable" from "Current week (Fable)".
+# Which model gets metered separately depends on the plan and on what Anthropic
+# is currently rate-limiting, so read the label out of the log instead of pinning one.
+detect_model_meter() {
+    if [[ ! -f "$USAGE_LOG" ]]; then return; fi
+    grep -oiE 'current ?week ?\([a-z0-9 .+-]+\)' "$USAGE_LOG" | \
+        sed -E 's/.*\(//; s/\)//' | \
+        grep -viE '^all ?models$' | \
+        head -1
+}
+
+# Extract the per-model week section (e.g. "Current week (Fable)").
+extract_model_week_section() {
+    local model="$1"
+    if [[ ! -f "$USAGE_LOG" || -z "$model" ]]; then return; fi
+    grep -m 1 -A 3 -Ei "current ?week ?\(?${model}\)?" "$USAGE_LOG" | \
+        tr '\n' ' ' | \
+        sed -E "s/.*[Cc]urrent ?[Ww]eek ?\(?${model}\)?//I" | \
+        sed -E 's/[Cc]urrent ?[Ww]eek.*//' | \
+        sed -E "s/[Ww]hat.s ?[Cc]ontributing.*//" | \
         sed -E 's/[Ee]xtra ?[Uu]sage.*//'
 }
 
@@ -286,27 +329,24 @@ parse_session_usage() {
 }
 
 # Parse usage log for session reset time
+# Scoped strictly to the session section. A whole-file fallback used to live here;
+# on a single-line TUI scrape it matched the entire log and rendered the Claude
+# startup banner as the session reset time.
 parse_session_reset() {
     local section
     section=$(extract_session_section)
+    [[ -z "$section" ]] && return
 
-    if [[ -n "$section" ]]; then
-        local reset_time
-        reset_time=$(echo "$section" | grep -oE '[0-9]+:?[0-9]*[ap]m' | head -1)
-        if [[ -n "$reset_time" ]]; then
-            echo "$reset_time"
-            return
-        fi
+    # Dated form: "Resets Jul 28, 6pm"
+    local reset_raw
+    reset_raw=$(echo "$section" | grep -oE 'Resets[[:space:]]*[A-Za-z]{3}[[:space:]]*[0-9]{1,2},[[:space:]]*[0-9]{1,2}(:[0-9]{2})?[[:space:]]*[ap]m' | head -1)
+    if [[ -n "$reset_raw" ]]; then
+        normalize_reset_string "$reset_raw"
+        return
     fi
 
-    # Fallback: check for "Resets" on next lines
-    if [[ -f "$USAGE_LOG" ]]; then
-        local reset_line
-        reset_line=$(grep -A 2 "Current session" "$USAGE_LOG" | grep -i "Reset" | head -1)
-        if [[ -n "$reset_line" ]]; then
-            normalize_reset_string "$reset_line"
-        fi
-    fi
+    # Bare clock form: "Resets 5:20pm"
+    echo "$section" | grep -oE '[0-9]{1,2}(:[0-9]{2})?[ap]m' | head -1
 }
 
 # Parse usage log for week percentage
@@ -361,6 +401,27 @@ parse_week_reset() {
     fi
 
     echo "$reset_info"
+}
+
+# Parse the per-model week percentage. Returns empty (not 0) when the log has no
+# such section, so the statusline hides the meter rather than claiming 0% usage.
+parse_model_week_usage() {
+    local section
+    section=$(extract_model_week_section "$1")
+    [[ -z "$section" ]] && return
+
+    echo "$section" | grep -oE '[0-9]+%' | head -1 | tr -d '%'
+}
+
+# Parse the per-model week reset time
+parse_model_week_reset() {
+    local section
+    section=$(extract_model_week_section "$1")
+    [[ -z "$section" ]] && return
+
+    local after_resets
+    after_resets=$(echo "$section" | sed -n 's/.*[Rr]eset[s]\{0,1\} *//p')
+    [[ -n "$after_resets" ]] && normalize_reset_string "$after_resets"
 }
 
 # Calculate how long ago the usage log was updated
@@ -437,6 +498,9 @@ format_usage_display() {
     local session_reset=$(parse_session_reset)
     local week_pct=$(parse_week_usage)
     local week_reset=$(parse_week_reset)
+    local model_meter=$(detect_model_meter)
+    local model_pct=$(parse_model_week_usage "$model_meter")
+    local model_reset=$(parse_model_week_reset "$model_meter")
     local age=$(get_usage_age)
 
     # Only hide if data is truly missing (empty string), not if it's 0%
@@ -470,9 +534,21 @@ format_usage_display() {
         week_color="\e[38;5;220m"  # Yellow
     fi
 
+    local model_color="\e[38;5;119m"  # Green (default)
+    if [[ -n "$model_pct" ]]; then
+        if (( model_pct > 80 )); then
+            model_color="\e[38;5;196m"  # Red
+        elif (( model_pct > 50 )); then
+            model_color="\e[38;5;208m"  # Orange
+        elif (( model_pct > 30 )); then
+            model_color="\e[38;5;220m"  # Yellow
+        fi
+    fi
+
     # Format reset times with ordinal suffix
     local session_reset_formatted=$(format_reset_time "$session_reset")
     local week_reset_formatted=$(format_reset_time "$week_reset")
+    local model_reset_formatted=$(format_reset_time "$model_reset")
 
     # Build the display string
     local display=""
@@ -485,6 +561,15 @@ format_usage_display() {
     display+=" \e[38;5;246mWeek:\e[0m ${week_color}${week_pct}%\e[0m"
     if [[ -n "$week_reset_formatted" ]]; then
         display+=" \e[38;5;240m(\e[0m\e[38;5;245m↻ ${week_reset_formatted}\e[0m\e[38;5;240m)\e[0m"
+    fi
+    if [[ -n "$model_pct" ]]; then
+        display+=" \e[38;5;240m│\e[0m"
+        display+=" \e[38;5;246m${model_meter}:\e[0m ${model_color}${model_pct}%\e[0m"
+        # The per-model meter almost always shares the weekly reset — only spend
+        # statusline width on it when it actually differs.
+        if [[ -n "$model_reset_formatted" && "$model_reset_formatted" != "$week_reset_formatted" ]]; then
+            display+=" \e[38;5;240m(\e[0m\e[38;5;245m↻ ${model_reset_formatted}\e[0m\e[38;5;240m)\e[0m"
+        fi
     fi
     display+=" \e[38;5;240m│\e[0m"
     display+=" \e[38;5;240m↻ ${age}\e[0m"
@@ -610,7 +695,7 @@ try_add "$comp_dir"      "$w_dir"
 # If model+cost alone overflows, fall back to short model name
 # (skips lines/dir — lowest priority components)
 if (( running_w > term_width )); then
-    local short_model_name comp_model_short w_model_short
+    # No `local` here — this branch runs at top level, not inside a function.
     short_model_name=$(echo "$model_name" | sed 's/ ([^)]*context)//')
     comp_model_short="$(format_model "$short_model_name") $formatted_cost"
     w_model_short=$(component_width "$comp_model_short")
