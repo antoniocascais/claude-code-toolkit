@@ -51,7 +51,7 @@ My Claude Code configs — grab what you need.
 Session continuity — keeps durable state from being summarized away by compaction:
 - `bin/claude-precompact-checkpoint.sh` — `PreCompact`: snapshots cwd, branch, and git status to `$TMPDIR/claude-state-$session_id.md`. Runs for manual and auto compaction alike, since `SessionStart(compact)` fires on both
 - `bin/claude-compact-reinject.sh` — `SessionStart(compact)`: writes that checkpoint back into context as ground truth over the lossy summary
-- `bin/claude-mark-daily-log.sh` — `PostToolUse(Write|Edit)`: flags that this session wrote today's daily log
+- `bin/claude-mark-daily-log.sh` — `PostToolUse(Write|Edit|Bash)`: flags that this session wrote today's daily log, through the Write tool or a shell redirect
 - `bin/claude-precompact-daily-log-guard.sh` — `PreCompact(manual)`: blocks `/compact` until this session has logged. The flag is per-session and consumed on use, so a sibling session logging the same project won't satisfy it
 
 See [Surviving Compaction](#surviving-compaction) for how the four fit together. Requires `jq`.

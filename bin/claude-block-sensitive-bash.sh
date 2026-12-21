@@ -66,7 +66,7 @@ while IFS= read -r word; do
 
   # Expand glob and check each result
   for expanded in $word; do
-    basename_exp=$(basename "$expanded")
+    basename_exp=$(basename -- "$expanded")
     if [[ "$basename_exp" == .env || "$basename_exp" == .env.* ]]; then
       if [[ ! "$basename_exp" =~ \.(example|sample|template)$ ]]; then
         echo "🚫 Access denied: glob '$word' expands to .env file" >&2
@@ -135,7 +135,7 @@ is_benign_name() {
 }
 
 for tok in $(extract_tokens); do
-  base=$(basename "$tok")
+  base=$(basename -- "$tok")
   if is_secret_name "$base" || [[ "$tok" == *.kube/config ]] || [[ "$tok" == *.docker/config.json ]]; then
     echo "🚫 Access denied: '$tok' matches a secret-file pattern" >&2
     exit 2
@@ -146,7 +146,7 @@ done
 # (tfstate, kubeconfig, .env under another name).
 if git -C "$CLAUDE_PROJECT_DIR" rev-parse --git-dir &>/dev/null; then
   for potential_file in $(extract_tokens | grep -E '(\.|/)'); do
-    base=$(basename "$potential_file")
+    base=$(basename -- "$potential_file")
     is_benign_name "$base" && continue
 
     if [[ "$potential_file" != /* ]]; then
