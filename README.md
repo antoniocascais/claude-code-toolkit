@@ -37,6 +37,9 @@ My Claude Code configs — grab what you need.
 |-------|-------------|
 | `fable` | Claude Fable 5 agent for the hardest, longest-horizon work — multi-hour implementations, deep debugging, whole-repo review |
 | `executor` | Implements a fully-specified coding task from a written spec — executes, does not design |
+| `infra-auditor` | Audits CI, Terraform, Kubernetes, and Helm changes for operational risk — unpinned load-bearing dependencies, green-but-wrong gates, blast radius. Read-only |
+| `adversarial-reviewer` | Judges whether added code needs to exist, with an executable deletion probe per construct. Read-only |
+| `ponytail` | Reviews a diff, repo, or `ponytail:` debt ledger for over-engineering and returns a ranked list of what to delete. Adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT) |
 
 ### Output Styles
 - `output-styles/kitty-safe.md` — Drops blockquotes and italics, which render unreadably in Kitty
