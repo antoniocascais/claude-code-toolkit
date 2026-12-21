@@ -18,11 +18,13 @@ My Claude Code configs — grab what you need.
 | `stop-slop` | Removes AI writing tells from prose — vendored from [hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop) (MIT) |
 | `clarice` | Mock interview coach — runs realistic sessions (behavioral, technical, system design, challenge walkthrough) with weighted scoring, critical-miss detection, and detailed gap reports |
 | `ask-fable` | Dispatches a task to the `fable` subagent with a prompt shaped the way Claude Fable 5 wants to be prompted, then holds a back-and-forth with it across turns |
+| `test-audit` | Decides whether a test should exist — authoring gate, junk patterns, and pruning of test-only seams; adapted from [openclaw](https://github.com/openclaw/openclaw/blob/main/.agents/skills/test-audit) (MIT) |
 | `test-quality` | Unit test generation and review — boundary/error-path coverage, mutation testing, weak-assertion detection |
 | `latex-presentation` | LaTeX Beamer decks — theme selection, font pairing, TikZ diagrams, overlays (user-invoked only) |
 | `visual-explainer` | Renders a discussion, architecture, or wall of text as a self-contained HTML page |
 | `web-sandbox` | Runs web search and page fetches inside a Docker container instead of on the host, with every query logged |
 | `security-audit` | Source-first security review and full codebase audits with structured findings — vendored from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT) |
+| `memory-review` | Reviews this project's auto-memory in a local browser page (remove checkbox and comment per memory), then applies the report to the memory files (user-invoked only) |
 | `kernel-cve-check` | Kernel CVE exposure from the kernel.org CNA records for hosts trivy/arch-audit can't scan (Arch, Manjaro) — current vs candidate version, filtered to loaded/installed modules |
 
 ### Commands

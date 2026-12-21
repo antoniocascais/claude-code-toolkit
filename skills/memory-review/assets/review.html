@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Memory review</title>
+<style>
+:root { --bg: #fff; --fg: #1f2328; --muted: #656d76; --card: #f6f8fa; --line: #d0d7de; --accent: #0969da; --warn: #9a6700; --danger: #cf222e; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --card: #161b22; --line: #30363d; --accent: #4493f8; --warn: #d29922; --danger: #f85149; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; padding: 0 1rem 9rem; background: var(--bg); color: var(--fg); font: 15px/1.5 system-ui, sans-serif; }
+main { max-width: 60rem; margin: 0 auto; }
+header { padding: 1rem 0; }
+h1 { margin: 0 0 .25rem; font-size: 1.4rem; }
+h2 { margin: 1.5rem 0 .5rem; font-size: 1.1rem; text-transform: capitalize; }
+.muted { color: var(--muted); font-size: .85rem; }
+.warn { color: var(--warn); }
+.tools { display: flex; gap: 1rem; align-items: center; margin: .75rem 0; }
+.tools input[type=search] { flex: 1; }
+input[type=search], textarea { width: 100%; padding: .4rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); font: inherit; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .75rem 1rem; margin: .5rem 0; }
+.card.marked { border-color: var(--danger); }
+.card h3 { margin: 0; font-size: 1rem; }
+.card p { margin: .25rem 0; }
+.row { display: flex; gap: 1rem; align-items: center; margin: .5rem 0; }
+pre { white-space: pre-wrap; word-break: break-word; margin: .5rem 0; padding: .5rem; border: 1px solid var(--line); border-radius: 6px; max-height: 24rem; overflow: auto; }
+footer { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: .75rem 1rem; }
+footer .inner { max-width: 60rem; margin: 0 auto; display: flex; gap: 1rem; align-items: flex-end; }
+footer textarea { flex: 1; height: 3.5rem; }
+button { padding: .5rem 1.25rem; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font: inherit; cursor: pointer; }
+button:disabled { opacity: .5; }
+.hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="title"></h1>
+    <div class="muted" id="dir"></div>
+    <div class="muted" id="counts"></div>
+    <div class="warn" id="drift"></div>
+    <div class="tools">
+      <input type="search" id="filter" placeholder="Filter by name, description or body">
+      <label><input type="checkbox" id="marked"> show only marked</label>
+    </div>
+  </header>
+  <div id="groups"></div>
+</main>
+<footer>
+  <div class="inner">
+    <span id="tally" class="muted"></span>
+    <textarea id="general" placeholder="General comment (applies across memories)"></textarea>
+    <button id="submit">Submit</button>
+  </div>
+</footer>
+<script id="model" type="application/json">__MODEL__</script>
+<script>
+const model = JSON.parse(document.getElementById("model").textContent);
+const TYPES = ["feedback", "project", "user", "reference", "unknown"];
+const $ = (id) => document.getElementById(id);
+const state = new Map(model.memories.map((m) => [m.file, { remove: false, comment: "" }]));
+const cards = [];
+
+function el(tag, text, cls) {
+  const e = document.createElement(tag);
+  if (text !== undefined) e.textContent = text;
+  if (cls) e.className = cls;
+  return e;
+}
+
+function typeOf(m) { return TYPES.includes(m.type) ? m.type : "unknown"; }
+
+function render() {
+  const slug = model.memory_dir.split("/").slice(-2, -1)[0];
+  $("title").textContent = "Memory review: " + slug;
+  $("dir").textContent = model.memory_dir;
+  const counts = TYPES.map((t) => t + ": " + model.memories.filter((m) => typeOf(m) === t).length);
+  $("counts").textContent = model.memories.length + " memories (" + counts.join(", ") + "); MEMORY.md " +
+    model.index_lines + " lines, " + model.index_bytes + " bytes (loads first 200 lines / 25KB)";
+  const d = model.drift;
+  $("drift").textContent = [
+    d.unindexed.length ? "Unindexed files: " + d.unindexed.join(", ") : "",
+    d.dangling.length ? "Dangling index lines: " + d.dangling.join(", ") : "",
+  ].filter(Boolean).join(" | ");
+
+  for (const t of TYPES) {
+    const list = model.memories.filter((m) => typeOf(m) === t).sort((a, b) => a.name.localeCompare(b.name));
+    if (!list.length) continue;
+    const group = el("section");
+    group.append(el("h2", t + " (" + list.length + ")"));
+    for (const m of list) group.append(card(m));
+    $("groups").append(group);
+  }
+}
+
+function card(m) {
+  const s = state.get(m.file);
+  const root = el("div", undefined, "card");
+  root.append(el("h3", m.name));
+  root.append(el("p", m.description));
+  root.append(el("div", m.file + (m.indexed ? "" : " (not indexed)") + " | modified " + m.modified.slice(0, 10), "muted"));
+  const details = el("details");
+  details.append(el("summary", "body"), el("pre", m.body));
+  root.append(details);
+
+  const row = el("div", undefined, "row");
+  const label = el("label");
+  const box = el("input");
+  box.type = "checkbox";
+  box.addEventListener("change", () => { s.remove = box.checked; update(); });
+  label.append(box, " remove");
+  const comment = el("textarea");
+  comment.placeholder = "Comment: what should change?";
+  comment.rows = 2;
+  comment.addEventListener("input", () => { s.comment = comment.value; update(); });
+  row.append(label);
+  root.append(row, comment);
+
+  const haystack = (m.name + "\n" + m.description + "\n" + m.body).toLowerCase();
+  cards.push({ root, m, s, haystack });
+  return root;
+}
+
+function update() {
+  const q = $("filter").value.toLowerCase();
+  const onlyMarked = $("marked").checked;
+  let removals = 0, comments = 0;
+  for (const c of cards) {
+    const marked = c.s.remove || c.s.comment.trim() !== "";
+    if (c.s.remove) removals++;
+    if (c.s.comment.trim()) comments++;
+    c.root.classList.toggle("marked", c.s.remove);
+    c.root.classList.toggle("hidden", (q && !c.haystack.includes(q)) || (onlyMarked && !marked));
+  }
+  $("tally").textContent = removals + " to remove, " + comments + " comments";
+}
+
+$("filter").addEventListener("input", update);
+$("marked").addEventListener("change", update);
+$("submit").addEventListener("click", async () => {
+  $("submit").disabled = true;
+  const body = {
+    items: model.memories.map((m) => ({ file: m.file, ...state.get(m.file) })),
+    general_comment: $("general").value,
+  };
+  const res = await fetch("./submit", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (res.ok) {
+    document.body.replaceChildren(el("p", await res.text()));
+  } else {
+    $("submit").disabled = false;
+    alert("Submit failed: " + res.status);
+  }
+});
+
+render();
+update();
+</script>
+</body>
+</html>
