@@ -11,7 +11,10 @@
     "commit": "",
     "pr": ""
   },
+  "syncClaudeAiSkills": false,
+  "disableClaudeAiConnectors": true,
   "permissions": {
+    "defaultMode": "auto",
     "allow": [
       "Read(~/Documents/claude/**)",
       "Edit(~/Documents/claude/**)",
@@ -113,6 +116,7 @@
     "command": "bash ~/.claude/statusline.sh"
   },
   "enabledPlugins": {
+    "clarice@synced": false,
     "code-simplifier@claude-plugins-official": false,
     "gopls-lsp@claude-plugins-official": false,
     "skill-creator@claude-plugins-official": false,
