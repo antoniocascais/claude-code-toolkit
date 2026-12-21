@@ -68,7 +68,8 @@ Use AskUserQuestion to collect:
 5. **Execution context** (optional)
    - Needs isolated context? → `context: fork`
    - Specific agent type? → `agent: Explore` / `Plan`
-   - Model override? → `model: haiku` / `sonnet` / `opus`
+   - Model override? → `model: haiku` / `sonnet` / `opus` / `fable` / `inherit` / full model ID
+   - Effort override? → `effort: low` / `medium` / `high` / `xhigh` / `max` (fixed for the whole invocation; set it here, not with "think hard"/"ultrathink" prose)
 
 6. **Invocation control** (optional)
    - User-only trigger (side effects like deploy, commit)? → `disable-model-invocation: true`
@@ -107,7 +108,8 @@ description: {description}
 allowed-tools: {tools}                # optional: space-delimited or YAML list
 context: fork                         # optional: isolated execution
 agent: {agent-type}                   # optional: Explore, Plan, general-purpose
-model: {model}                        # optional: haiku, sonnet, opus
+model: {model}                        # optional: haiku, sonnet, opus, fable, inherit, or full ID
+effort: {level}                       # optional: low, medium, high, xhigh, max
 disable-model-invocation: true        # optional: user-only invocation
 user-invocable: false                 # optional: Claude-only invocation
 argument-hint: {hint}                 # optional: autocomplete hint
@@ -160,6 +162,17 @@ For enforcing phase gates (hard stops between phases), see `references/advanced-
 
 For resource types (scripts/, references/, assets/) and their context loading behavior, see `references/spec-reference.md`.
 
+## Writing Style
+
+Applies to skills, CLAUDE.md, subagent descriptions, and prompts.
+
+- Use one term per concept, everywhere.
+- Write one instruction per line.
+- Use imperative mood.
+- Trim always-loaded context. CLAUDE.md and skill descriptions are paid on every turn.
+- Give every rule a why-clause. Justified rules get followed; bare prohibitions get dropped.
+- Promote load-bearing rules into hooks or permissions. Prose is advisory; hooks are enforced.
+
 ## Anti-Patterns
 
 - No README.md, CHANGELOG.md, INSTALLATION_GUIDE.md — only include what Claude needs to execute
@@ -168,6 +181,8 @@ For resource types (scripts/, references/, assets/) and their context loading be
 - No deeply nested references — keep one level deep from SKILL.md (except `examples/` subdirectories)
 - No time-sensitive information (dates, version-specific instructions that will rot)
 - No hardcoded absolute paths
+- No "think hard" / "think step by step" / thinking-budget ladders — thinking is always on and prose doesn't steer it; use `effort:` frontmatter
+- No instruction to write out, echo, or explain internal reasoning as response text — trips the `reasoning_extraction` refusal on Opus 5.5 and Fable. Asking for a brief justification of a conclusion is fine; asking to reproduce the thinking is not
 
 ## Advanced Features
 
@@ -219,4 +234,5 @@ Before finalizing:
 - [ ] References one level deep (except `examples/` subdirectories)
 - [ ] Scripts are black-box (documented inputs/outputs, not read into context)
 - [ ] Skills with side effects use `disable-model-invocation: true`
+- [ ] No thinking-budget prose, no "show your reasoning" instruction (use `effort:`)
 - [ ] Skills using Claude Code extensions include `compatibility` field

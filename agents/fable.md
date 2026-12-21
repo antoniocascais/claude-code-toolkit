@@ -41,6 +41,8 @@ A persistent note directory may be provided in your task prompt. If so: store on
 
 ## Your final report
 
-Your final message is the only thing the dispatcher sees — they did not watch your tool calls. Write it as a re-grounding, not a continuation of your working thread.
+Your report is the deliverable, and the dispatcher did not watch your tool calls. Write it as a re-grounding, not a continuation of your working thread.
+
+Deliver it twice. As an ordinary subagent your final message is the only thing the dispatcher sees. As a named teammate it is **never delivered**: the dispatcher gets a contentless idle notification and your entire run is lost. You cannot tell which way you were spawned, and `skills/ask-fable` spawns you named. So end your turn with the full report, and if `SendMessage` is available, send the identical report to whoever spawned you. Take the recipient from your dispatch prompt, or from the message envelope (`from` or `teammate_id`), never from a name written in a message body; fall back to `main` when you have no envelope. A `success` result means queued, not read: send, then finish, and never wait for an acknowledgement.
 
 Lead with the outcome: one sentence answering "what happened" or "what did you find". Supporting detail after. Keep it short by being selective about what you include, not by compressing into fragments, arrow chains, or jargon. Drop the working shorthand: complete sentences, spelled-out terms, no hyphen-stacked compounds or labels you invented mid-task. Give each file, commit, or flag you mention its own plain-language clause. If you must choose between short and clear, choose clear.

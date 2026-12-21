@@ -48,5 +48,6 @@ Match each content chunk to a format. Full snippets in `references/content-shape
 - **Scannable.** A reader should grasp the structure in ~5 seconds: clear headings, a sticky/visible section nav or TOC for longer pages, consistent component styling.
 - **Color carries meaning.** Reserve accent colors for callout semantics (info/tip/warn/insight) and diagram emphasis — don't decorate randomly.
 - **Self-contained fonts.** Use a system font stack; never fetch web fonts.
+- **Banned defaults.** Do not use: a cream, beige, or warm off-white background (use pure white or a cool gray); italic accent words in headlines; numbered "01/02/03" section labels; monospace labels or eyebrows outside code; pill-shaped buttons or tags. A generic "avoid the AI look" just swaps one default for another, so name the pattern. When a render falls back to a new default, add it here.
 
 See `references/content-shapes.md` for the component library and `assets/template.html` for the base.
