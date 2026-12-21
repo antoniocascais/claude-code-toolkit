@@ -17,3 +17,8 @@ __pycache__/
 
 # Sandbox browsing history — a record of every query and URL fetched
 skills/web-sandbox/logs/
+
+# Written by Claude Code at runtime: account-synced skills and deleted-skill trash.
+# They land here because the live skills folder is a symlink to this repo.
+skills/synced/
+skills/.trash/
