@@ -32,7 +32,7 @@ if [[ "$file_path" != /* ]]; then
 fi
 
 # 1. Block .env files (allow .example templates)
-basename_file=$(basename "$file_path")
+basename_file=$(basename -- "$file_path")
 if [[ "$basename_file" == .env || "$basename_file" == .env.* ]]; then
   # Allow .env.example, .env.sample, .env.template patterns
   if [[ "$basename_file" =~ \.(example|sample|template)$ ]]; then

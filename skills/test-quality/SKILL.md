@@ -6,11 +6,14 @@ description: >-
   generating test cases, checking test coverage strength, or when tests exist
   but may be weak. Triggers on: unit test, test quality, test coverage, write tests,
   improve tests, review tests, test strength, mutation testing, boundary testing.
+  For whether a test should exist at all, use test-audit.
 ---
 
 # Test Quality Guide
 
 Apply these principles when writing or reviewing tests. High line coverage does NOT mean strong tests — tests must verify correctness, not just exercise code paths.
+
+Whether a test should exist at all is the `test-audit` skill's call; this one makes the tests that pass that gate strong.
 
 ## Principles Checklist
 

@@ -19,7 +19,8 @@ Condensed field reference for quick lookup. For full context and examples, see t
 - `disable-model-invocation`: `true` to prevent Claude auto-invocation (default: `false`)
 - `user-invocable`: `false` to hide from slash command menu (default: `true`)
 - `argument-hint`: autocomplete hint for expected arguments
-- `model`: model override (e.g., `haiku`, `sonnet`, `opus`)
+- `model`: model override: `haiku`, `sonnet`, `opus`, `fable`, `inherit`, or a full model ID (e.g. `claude-sonnet-5`)
+- `effort`: `low` | `medium` | `high` | `xhigh` | `max` — overrides session effort for the whole invocation (also valid in agents/*.md and commands/*.md)
 - `context`: `fork` for isolated sub-agent execution
 - `agent`: agent type when forked (e.g., `Explore`, `Plan`, `general-purpose`)
 - `hooks`: skill-specific lifecycle hooks (see `hooks.md`)

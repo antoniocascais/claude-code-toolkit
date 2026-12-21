@@ -7,7 +7,6 @@ My Claude Code configs — grab what you need.
 ### Skills
 | Skill | Description |
 |-------|-------------|
-| `git-commit` | Analyzes staged changes, proposes commit structure (single/multiple), generates messages |
 | `skill-forge` | Scaffolds new skills following official spec |
 | `pr-review` | Code review for diffs, commits, branches, PRs — correctness/security scanners plus an SRE operational-risk lens, with a triage gate that scopes huge diffs before reading them |
 | `note-taking` | Task notes + knowledge base management (includes daily log promotion) |
@@ -19,37 +18,28 @@ My Claude Code configs — grab what you need.
 | `stop-slop` | Removes AI writing tells from prose — vendored from [hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop) (MIT) |
 | `clarice` | Mock interview coach — runs realistic sessions (behavioral, technical, system design, challenge walkthrough) with weighted scoring, critical-miss detection, and detailed gap reports |
 | `ask-fable` | Dispatches a task to the `fable` subagent with a prompt shaped the way Claude Fable 5 wants to be prompted, then holds a back-and-forth with it across turns |
-| `prompt-fable` | Drafts a copy-pasteable Fable 5 prompt without dispatching anything — for use elsewhere (web app, another session) |
+| `test-audit` | Decides whether a test should exist — authoring gate, junk patterns, and pruning of test-only seams; adapted from [openclaw](https://github.com/openclaw/openclaw/blob/main/.agents/skills/test-audit) (MIT) |
 | `test-quality` | Unit test generation and review — boundary/error-path coverage, mutation testing, weak-assertion detection |
 | `latex-presentation` | LaTeX Beamer decks — theme selection, font pairing, TikZ diagrams, overlays (user-invoked only) |
-| `antfarm` | Codebase recon via an ant-colony pattern — cheap scouts explore disjoint territories in parallel and dump to scratchpads, one stronger verifier cross-checks every claim before reporting |
-| `council` | Convenes 3 specialist personas to pressure-test a plan or decision, returning framed positions and a dissent log rather than a false consensus |
-| `dispatch` | Serializes the current design discussion into an implementation spec and hands the build to the `executor` subagent |
 | `visual-explainer` | Renders a discussion, architecture, or wall of text as a self-contained HTML page |
 | `web-sandbox` | Runs web search and page fetches inside a Docker container instead of on the host, with every query logged |
+| `security-audit` | Source-first security review and full codebase audits with structured findings — vendored from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT) |
+| `memory-review` | Reviews this project's auto-memory in a local browser page (remove checkbox and comment per memory), then applies the report to the memory files (user-invoked only) |
 | `kernel-cve-check` | Kernel CVE exposure from the kernel.org CNA records for hosts trivy/arch-audit can't scan (Arch, Manjaro) — current vs candidate version, filtered to loaded/installed modules |
 
 ### Commands
 | Command | Description |
 |---------|-------------|
-| `git/security_review` | Security review of repository code |
-| `myskill` | Skill discovery and execution |
-| `review-notes` | Task notes maintenance |
-| `review-knowledge` | Knowledge base review |
 | `user/context` | Load context from topic folders |
-| `pr-respond` | Responds to PR review comments from screenshots |
-| `foss-app-review` | Security review of the diff between two versions of a FOSS Android app |
 
 ### Agents
 | Agent | Description |
 |-------|-------------|
-| `knowledge-base-curator` | Enhances knowledge base entries |
-| `task-notes-cleaner` | Cleans outdated context from task notes |
 | `fable` | Claude Fable 5 agent for the hardest, longest-horizon work — multi-hour implementations, deep debugging, whole-repo review |
-| `software-architect` | Architecture review scored against a rubric (scalability, coupling, reliability, security, cost, operability), ADR authoring, system-design tradeoffs |
 | `executor` | Implements a fully-specified coding task from a written spec — executes, does not design |
-| `council-deep` | Specialist seat pinned to a full Sonnet model ID for the harder reasoning and verification roles |
-| `council-fast` | Cheap parallel specialist seat pinned to a full Haiku model ID |
+| `infra-auditor` | Audits CI, Terraform, Kubernetes, and Helm changes for operational risk — unpinned load-bearing dependencies, green-but-wrong gates, blast radius. Read-only |
+| `adversarial-reviewer` | Judges whether added code needs to exist, with an executable deletion probe per construct. Read-only |
+| `ponytail` | Reviews a diff, repo, or `ponytail:` debt ledger for over-engineering and returns a ranked list of what to delete. Adapted from [ponytail](https://github.com/DietrichGebert/ponytail) (MIT) |
 
 ### Output Styles
 - `output-styles/kitty-safe.md` — Drops blockquotes and italics, which render unreadably in Kitty
@@ -66,19 +56,19 @@ My Claude Code configs — grab what you need.
 Session continuity — keeps durable state from being summarized away by compaction:
 - `bin/claude-precompact-checkpoint.sh` — `PreCompact`: snapshots cwd, branch, and git status to `$TMPDIR/claude-state-$session_id.md`. Runs for manual and auto compaction alike, since `SessionStart(compact)` fires on both
 - `bin/claude-compact-reinject.sh` — `SessionStart(compact)`: writes that checkpoint back into context as ground truth over the lossy summary
-- `bin/claude-mark-daily-log.sh` — `PostToolUse(Write|Edit)`: flags that this session wrote today's daily log
+- `bin/claude-mark-daily-log.sh` — `PostToolUse(Write|Edit|Bash)`: flags that this session wrote today's daily log, through the Write tool or a shell redirect
 - `bin/claude-precompact-daily-log-guard.sh` — `PreCompact(manual)`: blocks `/compact` until this session has logged. The flag is per-session and consumed on use, so a sibling session logging the same project won't satisfy it
 
 See [Surviving Compaction](#surviving-compaction) for how the four fit together. Requires `jq`.
 
 Statusline & telemetry:
-- `bin/claude_code_statusline.sh` — Statusline integration
+- `bin/claude_code_statusline.sh` — Statusline integration. Shows context use against the auto-compact window, plus session, weekly, and per-model limits when `/usage` reports them
 - `bin/claude_code_capture_usage.py` — Token usage capture for the statusline
 - `bin/claude_code_capture_context.py` — Context-window capture for the statusline
 
 ### Config Template
 `CLAUDE.md.example` — Personal instructions template with:
-- Code navigation tool preferences
+- Long-run behaviour: when to keep going, when to stop, how to report
 - Git commit style guidelines
 - Code comment philosophy
 - Communication protocols
@@ -143,7 +133,7 @@ This processes `.example` templates, replacing paths with your config:
 
 **Renders** these `.example` templates into `<CONFIG_PATH>`, substituting your notes path:
 - `CLAUDE.md`
-- `commands/` — review-notes, review-knowledge, user/context
+- `commands/` — user/context
 - `skills/` — daily-log, note-taking (incl. `scripts/scan-daily-logs.sh`), planner
 
 Everything else — the remaining skills, commands, and agents — is used straight from the repo checkout. Agents are also synced into `<CONFIG_PATH>/agents/`.

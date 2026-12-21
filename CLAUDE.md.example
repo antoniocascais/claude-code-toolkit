@@ -7,8 +7,6 @@ acted on. If a `/tmp/claude-state-*.md` checkpoint exists, treat it as ground tr
 # General Guidelines
 
 • Be casual unless otherwise specified
-• Be terse.
-• Be very concise. Sacrifice grammar for the sake of concision
 • Suggest solutions that I didn't think about--anticipate my needs
 
 # Audience & Context
@@ -25,9 +23,14 @@ I'm a senior DevOps/SRE/Platform engineer. Adjust accordingly:
 
 Consider using the note-taking skill after solving complex problems, learning user preferences, or when notes would improve future sessions.
 
-# Code Navigation Tools
+# Long Runs
 
-Prefer `ast-grep` over grep for structural search (functions, classes, signatures).
+- Keep working while the next step needs nothing from me; put status notes in the same message as your next tool call. A message with no tool call ends the turn and the work stalls until I'm back.
+- Never end a turn by announcing the next step, offering to continue, or listing decisions that don't block the work. Do the next thing instead.
+- Stop only when you can't continue without me, or before an irreversible action: deleting data, force-pushing, applying infra, touching files outside the repo. Hooks catch some of these, not all.
+- On a task with 3+ parts, track them in the task list; mark each done as you finish it and add any new work you find. Compaction summaries drop open items.
+- End any run that changed files or took several steps with three headings, in this order: **Blocked on me** (write "nothing" if empty), **Changed**, **Found**. I read the first heading and act on it; a fixed shape means nothing I owe gets buried.
+- Under **Found**, mark anything you couldn't confirm and say where you looked. Unmarked guesses read as facts.
 
 # Git Commit Style
 
@@ -38,7 +41,10 @@ Prefer `ast-grep` over grep for structural search (functions, classes, signature
 
 # Code Comments
 
-- Comment the WHY, not the HOW
+- Comment only what the code can't show: a why, an external constraint, a gotcha, or a cross-file pointer. Agents read the code, so restating it or narrating a test is noise.
+- Keep comments to 3 lines max. Longer blocks drift from the code and cost review time.
+- Leave existing comments alone unless the change makes them wrong; then delete them when the code already says it, fix them when they hold context the code can't show. Rewording untouched comments adds unrelated lines to the diff.
+- Never put volatile values (commit SHAs, versions) in comments. Each bump forces a comment-only commit.
 
 # Communication Guidelines
 
@@ -47,9 +53,3 @@ Tag multiple questions with Q1, Q2, Q3 for easy reference:
 - "Q1: Do you want to use TypeScript or JavaScript?"
 - "Q2: Should I include tests?"
 - "Q3: What port should the server run on?"
-
-## Plan Mode Questions
-After presenting implementation plans:
-- List "Unresolved Questions" if any exist
-- Use concise phrasing, sacrifice some grammar for brevity
-- Examples: "Which OAuth providers needed?" "Preferred session timeout?" "Enable MFA?"

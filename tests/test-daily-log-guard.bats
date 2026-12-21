@@ -1,6 +1,6 @@
 #!/usr/bin/env bats
 # Tests for the /daily-log-before-/compact pair:
-#   claude-mark-daily-log.sh              PostToolUse(Write|Edit) — drops the flag
+#   claude-mark-daily-log.sh              PostToolUse(Write|Edit|Bash) — drops the flag
 #   claude-precompact-daily-log-guard.sh  PreCompact(manual) — reads and consumes it
 # Both resolve the flag under $TMPDIR, which is what makes them testable in isolation.
 

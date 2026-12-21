@@ -17,12 +17,31 @@ else:
     PEXPECT_IMPORT_ERROR = None
 
 
-ANSI_ESCAPE_RE = re.compile(r"\x1b(?:[@-Z\\-_]|\[[0-?]*[ -/]*[@-~])")
+# The previous pattern consumed only the 2-byte introducer of OSC sequences, so
+# window-title and hyperlink payloads survived as literal text, and it missed
+# DECSC/DECRC (\x1b7 / \x1b8) entirely because 0x37/0x38 fall outside [@-Z].
+ANSI_ESCAPE_RE = re.compile(
+    r"""
+      \x1b\][^\x07\x1b]*(?:\x07|\x1b\\)   # OSC ... BEL|ST  (titles, OSC-8 hyperlinks)
+    | \x1b[PX^_][^\x1b]*(?:\x1b\\)?       # DCS / SOS / PM / APC
+    | \x1b\[[0-?]*[ -/]*[@-~]             # CSI
+    | \x1b[()#][0-9A-Za-z]                # charset designation
+    | \x1b[0-9A-Za-z=><]                  # single-char ESC, incl. \x1b7 / \x1b8
+    | [\x00-\x08\x0b\x0c\x0e-\x1f\x7f]    # stray C0 controls (keeps \t \n \r)
+    """,
+    re.VERBOSE,
+)
 
 
 def strip_ansi(text: str) -> str:
-    """Remove ANSI escape sequences and stray carriage returns."""
-    return ANSI_ESCAPE_RE.sub("", text).replace("\r", "")
+    """Remove ANSI escape sequences, preserving line structure.
+
+    The TUI repaints with bare carriage returns. Deleting them collapsed the whole
+    capture onto a single line, which made every line-oriented parser downstream
+    (here and in claude_code_statusline.sh) match the entire file.
+    """
+    text = ANSI_ESCAPE_RE.sub("", text)
+    return text.replace("\r\n", "\n").replace("\r", "\n")
 
 
 def is_dialog_dismissed(line: str) -> bool:

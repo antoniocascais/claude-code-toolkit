@@ -4,7 +4,9 @@
 HOOK="$BATS_TEST_DIRNAME/../bin/claude-block-absolute-paths.sh"
 
 setup() {
-  export TEST_DIR=$(mktemp -d)
+  # Outside /tmp: the hook exempts it, so fixtures there would never be blocked.
+  mkdir -p "$HOME/.cache"
+  export TEST_DIR=$(mktemp -d "$HOME/.cache/bats-abs-paths.XXXXXX")
   mkdir -p "$TEST_DIR/subdir/nested"
   touch "$TEST_DIR/script.py"
   touch "$TEST_DIR/subdir/app.js"
@@ -36,13 +38,13 @@ run_hook() {
 @test "blocks absolute path to file in CWD" {
   run_hook "python3 $TEST_DIR/script.py"
   [ "$status" -eq 2 ]
-  [[ "$output" == *"use relative path"* ]]
+  [[ "$output" == *"use the relative path"* ]]
 }
 
 @test "blocks absolute path to file in subdirectory" {
   run_hook "node $TEST_DIR/subdir/app.js"
   [ "$status" -eq 2 ]
-  [[ "$output" == *"use relative path"* ]]
+  [[ "$output" == *"use the relative path"* ]]
   [[ "$output" == *"subdir/app.js"* ]]
 }
 
@@ -173,4 +175,38 @@ run_hook() {
   run_hook "ls $TEST_DIR"
   [ "$status" -eq 2 ]
   [[ "$output" == *"'./'"* ]] || [[ "$output" == *"'.'"* ]]
+}
+
+# --- /tmp and heredoc bodies ---
+
+run_hook_raw() {
+  run "$HOOK" <<<"$(jq -nc --arg c "$1" '{tool_name:"Bash",tool_input:{command:$c}}')"
+}
+
+@test "allows /tmp paths even when CWD is under /tmp" {
+  cd /tmp
+  run_hook "cat /tmp/scratch.txt"
+  [ "$status" -eq 0 ]
+}
+
+@test "allows a local path mentioned in a quoted heredoc body" {
+  run_hook_raw "cat > notes.md <<'EOF'
+see $TEST_DIR/script.py
+EOF"
+  [ "$status" -eq 0 ]
+}
+
+@test "blocks a local path in an unquoted heredoc body" {
+  run_hook_raw "cat > notes.md <<EOF
+\$(cat $TEST_DIR/script.py)
+EOF"
+  [ "$status" -eq 2 ]
+}
+
+@test "blocks a local path after a quoted heredoc ends" {
+  run_hook_raw "cat > notes.md <<'EOF'
+text
+EOF
+python3 $TEST_DIR/script.py"
+  [ "$status" -eq 2 ]
 }

@@ -55,6 +55,7 @@ Generate visually impressive LaTeX Beamer presentations. Focus on .tex file gene
 - Use `[fragile]` on any frame containing minted/verbatim
 - Use `tcolorbox` instead of default Beamer blocks when visual quality matters
 - Prefer TikZ/PDF vector graphics over raster images
+- **Banned defaults** — no cream/beige background, no italic accent words in titles, no "01/02/03" section labels on slides, no monospace labels outside code, no pill-shaped tags. Name patterns, not "avoid generic"; append any new default a render falls back to
 
 ## Scaffold Structure
 

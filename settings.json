@@ -2,7 +2,7 @@
   "cleanupPeriodDays": 30,
   "env": {
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "claude-sonnet-5",
+    "CLAUDE_CODE_ENABLE_TODO_TOOLS": "1",
     "CLAUDE_CODE_ATTRIBUTION_HEADER": "0",
     "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "300000",
     "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "85"
@@ -18,62 +18,18 @@
       "Bash(git diff:*)",
       "Bash(git log:*)",
       "Bash(git status:*)",
-      "Bash(git branch:*)",
       "Bash(git show:*)",
-      "Bash(gh issue view:*)",
-      "Bash(gh pr view:*)",
-      "Bash(gh search code:*)",
-      "Bash(gitleaks:*)",
       "Bash(trivy:*)",
-      "Bash(jq:*)",
       "Bash(yq:*)",
+      "Bash(jq:*)",
       "Bash(ctask:*)",
       "Skill(ctask)",
-      "Bash(make:*)",
       "Skill(note-taking)",
-      "Skill(daily-log)",
-      "Bash(docker ps:*)",
-      "Bash(docker images:*)",
-      "Bash(docker inspect:*)",
-      "Bash(docker logs:*)",
-      "Bash(docker stats:*)",
-      "Bash(docker network ls:*)",
-      "Bash(docker volume ls:*)",
-      "Bash(helm pull:*)",
-      "Bash(helm template:*)",
-      "Bash(helm dependency:*)",
-      "mcp__linear-server__*"
-    ],
-    "deny": [
-      "Bash(docker build:*)",
-      "Bash(docker run:*)",
-      "Bash(docker compose:*)",
-      "Bash(docker-compose:*)",
-      "Bash(docker exec:*)",
-      "Bash(docker stop:*)",
-      "Bash(docker start:*)",
-      "Bash(docker rm:*)",
-      "Bash(docker pull:*)",
-      "Bash(docker push:*)",
-      "Bash(pytest:*)",
-      "Bash(python -m pytest:*)",
-      "Bash(npm test:*)",
-      "Bash(npm run test:*)",
-      "Bash(npx vitest:*)"
+      "Skill(daily-log)"
     ]
   },
+  "model": "opus",
   "hooks": {
-    "Notification": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "notify-send 'Claude Code' 'Task completed or input needed'"
-          }
-        ]
-      }
-    ],
     "PreToolUse": [
       {
         "matcher": "Read|Edit|Write|Glob|Grep",
@@ -129,7 +85,7 @@
     ],
     "PostToolUse": [
       {
-        "matcher": "Write|Edit",
+        "matcher": "Write|Edit|Bash",
         "hooks": [
           {
             "type": "command",
@@ -157,10 +113,10 @@
     "command": "bash ~/.claude/statusline.sh"
   },
   "enabledPlugins": {
-    "code-simplifier@claude-plugins-official": true,
+    "code-simplifier@claude-plugins-official": false,
     "gopls-lsp@claude-plugins-official": false,
-    "skill-creator@claude-plugins-official": true,
-    "frontend-design@claude-plugins-official": true,
+    "skill-creator@claude-plugins-official": false,
+    "frontend-design@claude-plugins-official": false,
     "chrome-devtools-mcp@claude-plugins-official": false
   },
   "extraKnownMarketplaces": {
@@ -169,21 +125,26 @@
         "source": "github",
         "repo": "anthropics/skills"
       }
-    },
-    "chrome-devtools-plugins": {
-      "source": {
-        "source": "github",
-        "repo": "ChromeDevTools/chrome-devtools-mcp"
-      }
     }
   },
   "outputStyle": "Kitty Safe",
   "effortLevel": "high",
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "high"
+    },
+    "claude-sonnet-5-5": {
+      "effortLevel": "high"
+    }
+  },
+  "advisorModel": "fable",
   "promptSuggestionEnabled": false,
+  "tui": "fullscreen",
+  "skipDangerousModePermissionPrompt": true,
   "theme": "dark-daltonized",
   "editorMode": "vim",
+  "switchModelsOnFlag": true,
   "agentPushNotifEnabled": true,
-  "voiceEnabled": true,
   "additionalDirectories": [
     "~/Documents/claude/",
     "/tmp"
@@ -191,5 +152,5 @@
   "feedbackSurveyState": {
     "lastShownTime": 1753975711695
   },
-  "remoteControlAtStartup": false
+  "skipWorkflowUsageWarning": true
 }
