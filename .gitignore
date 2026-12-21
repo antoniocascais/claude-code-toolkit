@@ -6,6 +6,9 @@ skills/note-taking/SKILL.md
 skills/note-taking/scripts/scan-daily-logs.sh
 skills/planner/SKILL.md
 
+# Private skills, kept out of the public repo
+skills/arch-map/
+
 # Generation script (personal use only)
 bin/generate-examples.sh
 

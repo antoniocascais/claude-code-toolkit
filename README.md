@@ -68,7 +68,7 @@ Statusline & telemetry:
 
 ### Config Template
 `CLAUDE.md.example` — Personal instructions template with:
-- Code navigation tool preferences
+- Long-run behaviour: when to keep going, when to stop, how to report
 - Git commit style guidelines
 - Code comment philosophy
 - Communication protocols
