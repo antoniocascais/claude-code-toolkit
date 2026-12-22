@@ -1,0 +1,40 @@
+{
+  "category": "Architecture change",
+  "title": "Asynchronous report generation",
+  "subtitle": "Move report processing out of the user's request.",
+  "before": {
+    "nodes": [
+      {"id": "user", "name": "User", "purpose": "Request report", "col": 0},
+      {"id": "web", "name": "Web application", "purpose": "Handle request", "col": 1},
+      {"id": "generator", "name": "Report generator", "purpose": "Blocks request", "state": "removed", "col": 2}
+    ],
+    "edges": [
+      {"from": "user", "to": "web"},
+      {"from": "web", "to": "generator"}
+    ],
+    "caption": {"text": "User waits until processing completes.", "state": "removed"}
+  },
+  "after": {
+    "nodes": [
+      {"id": "user", "name": "User", "purpose": "Request report", "col": 0},
+      {"id": "web", "name": "Web application", "purpose": "Schedule work", "state": "changed", "col": 1},
+      {"id": "queue", "name": "Job queue", "purpose": "Hold pending jobs", "state": "changed", "col": 2},
+      {"id": "worker", "name": "Background worker", "purpose": "Generate report", "state": "changed", "col": 2, "row": 1}
+    ],
+    "edges": [
+      {"from": "user", "to": "web"},
+      {"from": "web", "to": "queue", "state": "changed"},
+      {"from": "queue", "to": "worker", "state": "changed"},
+      {"from": "web", "to": "user", "state": "improved", "label": "Immediate response", "note": "User continues working"}
+    ],
+    "groups": [
+      {"label": "New background flow", "nodes": ["queue", "worker"], "state": "changed"}
+    ]
+  },
+  "assessment": {
+    "impact": ["Users can continue working.", "Fewer request timeouts expected."],
+    "risks": ["Worker failures may delay reports.", "New operational dependency."],
+    "level": "medium",
+    "scope": "Report generation and delivery"
+  }
+}
