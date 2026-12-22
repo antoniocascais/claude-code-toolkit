@@ -22,7 +22,7 @@ FONT_FILES = {
 }
 
 INK, BODY, MUTED = "#0F172A", "#334155", "#475569"
-EYEBROW, RULE = "#64748B", "#CBD5E1"
+RULE = "#CBD5E1"
 # state: (fill, stroke, strong text, line)
 STATES = {
     "unchanged": ("#F8FAFC", "#CBD5E1", "#334155", "#64748B"),
@@ -34,12 +34,6 @@ GROUP_STYLE = {  # fill, stroke
     "unchanged": ("#F1F5F9", "#CBD5E1"),
     "changed": ("#EFF6FF", "#93C5FD"),
     "removed": ("#FFF5F5", "#FDA4AF"),
-}
-LEGEND = {
-    "unchanged": "Unchanged",
-    "changed": "Added / changed",
-    "removed": "Removed / limitation",
-    "improved": "Improved behaviour",
 }
 PANEL_STATES = {
     "before": {"unchanged", "removed"},
@@ -54,13 +48,15 @@ RISK = {  # fill, stroke, text, dash
     "critical": ("#92400E", "#92400E", "#FFFFFF", None),
 }
 
-WIDTH, PANEL_X, PANEL_R = 1360, 40, 1320
-INNER_X, INNER_W, COL_GAP = 72, 1216, 56
-MAX_COLS, MAX_NODE_W = 4, 480
-ROW_GAP, GROUP_PAD, GROUP_HEAD = 40, 20, 60
-LANE_DROP = 50
-# GitHub shows a pasted image at its pixel size, so this is the size readers get.
-PNG_WIDTH = 700
+WIDTH, PANEL_X, PANEL_R = 1614, 20, 1150
+INNER_X, INNER_W, COL_GAP = 42, 1086, 50
+SIDE_X, SIDE_W = 1174, 420
+MAX_COLS, MAX_NODE_W = 4, 520
+ROW_GAP, GROUP_PAD, GROUP_HEAD, PANEL_HEAD = 30, 12, 36, 48
+LANE_DROP, CAPTION_DX = 30, 124
+# A pasted PNG keeps only its pixels, and GitHub shrinks a wide one to its text column.
+# So the layout fills that column and stays short; double the pixels keep it sharp.
+PNG_WIDTH = 1564
 
 problems = []
 
@@ -221,8 +217,8 @@ def check_state(obj, panel, where, allow_improved=True):
 
 
 def validate(spec):
-    check_keys(spec, {"category", "title", "subtitle", "before", "after", "assessment"}, "spec")
-    for key in ("category", "title", "subtitle"):
+    check_keys(spec, {"title", "subtitle", "before", "after", "assessment"}, "spec")
+    for key in ("title", "subtitle"):
         check_text(spec, key, "spec")
 
     for name in ("before", "after"):
@@ -310,11 +306,11 @@ class Grid:
         self.w = min(MAX_NODE_W, (INNER_W - (self.cols - 1) * COL_GAP) / self.cols)
         self.gap = (INNER_W - self.cols * self.w) / (self.cols - 1) if self.cols > 1 else 0
         self.x0 = INNER_X if self.cols > 1 else INNER_X + (INNER_W - self.w) / 2
-        self.h = 96
+        self.h = 0
         for n in nodes:
-            n["_name"] = wrap(n["name"], 26, 600, self.w - 32, 2, f"node {n['id']!r} name")
-            n["_purpose"] = wrap(n["purpose"], 22, 500, self.w - 32, 2, f"node {n['id']!r} purpose")
-            self.h = max(self.h, 96 + 31 * (len(n["_name"]) - 1) + 28 * (len(n["_purpose"]) - 1))
+            n["_name"] = wrap(n["name"], 25, 600, self.w - 20, 2, f"node {n['id']!r} name")
+            n["_purpose"] = wrap(n["purpose"], 22, 500, self.w - 16, 2, f"node {n['id']!r} purpose")
+            self.h = max(self.h, 20 + 31 * len(n["_name"]) + 28 * len(n["_purpose"]))
 
     def x(self, col):
         return self.x0 + col * (self.w + self.gap)
@@ -400,8 +396,8 @@ class Panel:
                     depth, level = max(depth, d + lane_height(other)), max(level, lv + 1)
             stack.append((e, depth, level))
 
-        # A group frame in the top-left would swallow the panel heading.
-        head = 80 + (56 if any(b[0] == 0 and b[2] == 0 for b in bounds) else 0)
+        # A group frame in the top row would swallow the panel heading and caption.
+        head = PANEL_HEAD + (GROUP_HEAD if any(b[2] == 0 for b in bounds) else 0)
         self.row_y = []
         y = self.top + head
         lane_bottom = 0
@@ -418,16 +414,12 @@ class Panel:
                 if any((c, r + 1) in self.cells for c in range(lo, hi + 1)):
                     gap = max(gap, need + 24 + (GROUP_HEAD if any(b[2] == r + 1 for b in bounds) else 0))
             y = bottom + gap
-        content = self.row_y[-1] + g.h if self.rows else self.top + 56
+        content = self.row_y[-1] + g.h if self.rows else self.top + 34
         group_bottom = max((self.row_y[b[3]] + g.h + GROUP_PAD for b in bounds), default=0)
         content = max(content, group_bottom, lane_bottom)
-        self.caption_y = None
+        self.bottom = content + (12 if group_bottom == content else 18)
         if self.data.get("caption"):
-            self.caption_lines = wrap(self.data["caption"]["text"], 24, 500, INNER_W, 2, f"{self.name} caption")
-            self.caption_y = content + 40
-            self.bottom = self.caption_y + 30 * (len(self.caption_lines) - 1) + 28
-        else:
-            self.bottom = content + (20 if group_bottom == content else 36)
+            wrap(self.data["caption"]["text"], 22, 500, INNER_W - CAPTION_DX, 1, f"{self.name} caption")
 
         for n in self.nodes.values():
             n["_box"] = (g.x(n["col"]), self.row_y[n["row"]], g.w, g.h)
@@ -574,8 +566,8 @@ class Panel:
         for grp, (x, y, w, h) in self.frames:
             (fill, stroke), strong = GROUP_STYLE[grp["state"]], STATES[grp["state"]][2]
             c.rect(x, y, w, h, fill, stroke, dash="10 7")
-            c.text(x + w / 2, y + 34, grp["label"].upper(), 20, 600, strong, "middle", 1.5)
-        c.text(INNER_X, self.top + 46, self.name.upper(), 24, 600, color, spacing=2.5)
+            c.text(x + w / 2, y + 25, grp["label"].upper(), 20, 600, strong, "middle", 1.5)
+        c.text(INNER_X, self.top + 34, self.name.upper(), 22, 600, color, spacing=2.5)
         for e, pts in self.paths:
             c.arrow(pts, STATES[e["state"]][3])
         for n in self.nodes.values():
@@ -583,99 +575,62 @@ class Panel:
             fill, stroke, strong, _ = STATES[n["state"]]
             c.rect(x, y, w, h, fill, stroke)
             block = 31 * len(n["_name"]) + 28 * len(n["_purpose"])
-            ty = y + (h - block) / 2 + 21
+            ty = y + (h - block) / 2 + 23
             for line in n["_name"]:
-                c.text(x + w / 2, ty, line, 26, 600, strong, "middle")
+                c.text(x + w / 2, ty, line, 25, 600, strong, "middle")
                 ty += 31
             for line in n["_purpose"]:
                 c.text(x + w / 2, ty + 1, line, 22, 500, MUTED, "middle")
                 ty += 28
         for _, _, args in self.labels:
             c.text(*args)
-        if self.caption_y:
-            strong = STATES[self.data["caption"]["state"]][2]
-            for i, line in enumerate(self.caption_lines):
-                c.text(WIDTH / 2, self.caption_y + 30 * i, line, 24, 500, strong, "middle")
+        if self.data.get("caption"):
+            caption = self.data["caption"]
+            c.text(INNER_X + CAPTION_DX, self.top + 34, caption["text"], 22, 500, STATES[caption["state"]][2])
 
 
-def used_states(spec):
-    used = set()
-    for name in ("before", "after"):
-        p = spec[name]
-        for item in p["nodes"] + p["edges"] + p["groups"] + ([p["caption"]] if p.get("caption") else []):
-            used.add(item["state"])
-    return [s for s in LEGEND if s in used]
+def draw_side(c, y, a):
+    """Assessment column to the right of the panels. Returns the y of its last baseline."""
+    for key, heading, color, items in (
+            ("impact", "Expected impact", STATES["improved"][2], a["impact"]),
+            ("risks", "Potential risks", "#92400E", a["risks"]),
+            ("scope", "Affected scope", MUTED, [a["scope"]])):
+        c.text(SIDE_X, y + 22, heading, 24, 600, color)
+        y += 54
+        indent = 0 if key == "scope" else 18
+        for item in items:
+            if indent:
+                c.text(SIDE_X, y, "•", 22, 500, BODY)
+            for line in wrap(item, 22, 500, SIDE_W - indent, 3, f"assessment {key}"):
+                c.text(SIDE_X + indent, y, line, 22, 500, BODY)
+                y += 28
+            y += 4
+        y -= 12
+    return y - 20
 
 
 def draw_brief(spec):
     c = Canvas()
-    grid = Grid(spec)
-
-    c.text(48, 58, spec["category"].upper(), 22, 600, EYEBROW, spacing=2.5)
-    if fonts.width(spec["category"].upper(), 22, 600, 2.5) > INNER_W:
-        problem("category is too long; use two or three words")
-    y = 116
-    for line in wrap(spec["title"], 50, 700, 1264, 2, "title"):
-        c.text(48, y, line, 50, 700, INK)
-        y += 58
-    y -= 14
-    for line in wrap(spec["subtitle"], 26, 500, 1264, 2, "subtitle"):
-        c.text(48, y, line, 26, 500, MUTED)
-        y += 34
-
-    before = Panel("before", spec["before"], grid, y + 4)
-    before.draw(c)
-    mid = before.bottom
-    c.arrow([(WIDTH / 2, mid + 14), (WIDTH / 2, mid + 47)], EYEBROW)
-    after = Panel("after", spec["after"], grid, mid + 64)
-    after.draw(c)
-
-    y = after.bottom + 50
-    x = 48
-    for state in used_states(spec):
-        fill, stroke, _, line = STATES[state]
-        if fill:
-            c.rect(x, y - 18, 22, 22, fill, stroke if state != "unchanged" else "#94A3B8", r=4)
-            x += 34
-        else:
-            c.line(x, y - 7, x + 32, y - 7, line, 4)
-            x += 46
-        c.text(x, y, LEGEND[state], 22, 500, MUTED)
-        x += fonts.width(LEGEND[state], 22, 500) + 90
-
     a = spec["assessment"]
-    y += 32
-    c.line(PANEL_X, y, PANEL_R, y)
-    c.text(48, y + 46, "CHANGE ASSESSMENT", 22, 600, MUTED, spacing=2.5)
+    right = SIDE_X + SIDE_W
+
     fill, stroke, ink, dash = RISK[a["level"]]
     label = f"{a['level'].upper()} RISK"
-    bw = max(236, fonts.width(label, 22, 600) + 48)
-    c.rect(PANEL_R - bw, y + 15, bw, 44, fill, stroke, r=8, dash=dash)
-    c.text(PANEL_R - bw / 2, y + 45, label, 22, 600, ink, "middle")
+    badge_w = fonts.width(label, 22, 600) + 36
+    c.rect(right - badge_w, 16, badge_w, 38, fill, stroke, r=8, dash=dash)
+    c.text(right - badge_w / 2, 43, label, 22, 600, ink, "middle")
+    for line in wrap(spec["title"], 34, 700, right - badge_w - 24 - PANEL_X, 1, "title"):
+        c.text(PANEL_X + 2, 46, line, 34, 700, INK)
+    for line in wrap(spec["subtitle"], 22, 500, right - PANEL_X, 1, "subtitle"):
+        c.text(PANEL_X + 2, 78, line, 22, 500, MUTED)
 
-    col_top = y + 78
-    bottom = col_top
-    for x, key, heading, color in ((48, "impact", "Expected impact", STATES["improved"][2]),
-                                   (712, "risks", "Potential risks", "#92400E")):
-        c.text(x, col_top + 24, heading, 26, 600, color)
-        ty = col_top + 62
-        for item in a[key]:
-            c.text(x, ty, "•", 24, 500, BODY)
-            for line in wrap(" ".join(item.split()), 24, 500, 580, 2, f"assessment {key}"):
-                c.text(x + 19, ty, line, 24, 500, BODY)
-                ty += 34
-        bottom = max(bottom, ty - 34)
-    c.line(680, col_top, 680, bottom + 8)
-
-    y = bottom + 26
-    c.line(PANEL_X, y, PANEL_R, y)
-    c.text(48, y + 36, "Affected scope:", 24, 600, MUTED)
-    sx = 48 + fonts.width("Affected scope:", 24, 600) + 24
-    y += 36
-    for line in wrap(a["scope"], 24, 500, PANEL_R - sx, 2, "assessment scope"):
-        c.text(sx, y, line, 24, 500, BODY)
-        y += 34
-    height = round(y - 34 + 28)
+    top = 96
+    grid = Grid(spec)
+    before = Panel("before", spec["before"], grid, top)
+    before.draw(c)
+    after = Panel("after", spec["after"], grid, before.bottom + 12)
+    after.draw(c)
+    height = round(max(after.bottom, draw_side(c, top + 4, a) + 8) + 16)
     bail_on_problems()
 
     return (

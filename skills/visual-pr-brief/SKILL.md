@@ -61,7 +61,7 @@ Save it as `/tmp/visual-pr-brief/<repo>-<pr>/brief.json`, where `<repo>` is the 
 make -C ${CLAUDE_SKILL_DIR} render SPEC=/tmp/visual-pr-brief/<repo>-<pr>/brief.json
 ```
 
-This writes `brief.svg` and `brief.png` next to the spec. The PNG is small enough to paste into a PR as is; the SVG scales to any size. The first run builds the image without printing anything, so give it a timeout of 5 minutes. If the spec can't be drawn cleanly, it lists each problem and draws nothing (images from an earlier run are emptied): fix the spec and run it again.
+This writes `brief.svg` and `brief.png` next to the spec. The PNG is made to be copied and pasted into a PR as is. The first run builds the image without printing anything, so give it a timeout of 5 minutes. If the spec can't be drawn cleanly, it lists each problem and draws nothing (images from an earlier run are emptied): fix the spec and run it again.
 
 Then Read the PNG. The script catches overflow and collisions, not a confusing picture. Check that:
 - the change is obvious within a few seconds

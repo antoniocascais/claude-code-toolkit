@@ -1,5 +1,4 @@
 {
-  "category": "Architecture change",
   "title": "Asynchronous report generation",
   "subtitle": "Move report processing out of the user's request.",
   "before": {

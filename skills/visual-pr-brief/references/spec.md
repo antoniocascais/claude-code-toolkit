@@ -4,11 +4,10 @@
 
 | Field | Content |
 |---|---|
-| `category` | Two or three words: "Architecture change", "Configuration change", "New capability", "Workflow change", "Bug fix" |
-| `title` | The change as a noun phrase or outcome, not the PR title copied over. Max 2 lines |
-| `subtitle` | One plain sentence: what moves, stops or starts. Max 2 lines |
+| `title` | The change as a noun phrase or outcome, not the PR title copied over. 1 line, about 75 characters |
+| `subtitle` | One plain sentence: what moves, stops or starts. 1 line, about 130 characters |
 | `before`, `after` | Panels, see below |
-| `assessment` | Footer, see below |
+| `assessment` | Side column, see below |
 
 ### Panel
 
@@ -17,7 +16,7 @@
 | `nodes[]` | `id`, `name`, `purpose`, `state`, `col` (0-3), `row` (0-3). `state`, `col` and `row` default to `unchanged`, 0, 0 |
 | `edges[]` | `from`, `to`, `state`, optional `label`, optional `note` (a second line under the label) |
 | `groups[]` | `label`, `nodes` (ids), `state`. A dashed frame; use one only when the boundary means something |
-| `caption` | `text`, `state`. One sentence on what this panel means for people |
+| `caption` | `text`, `state`. One sentence on what this panel means for people. 1 line, about 80 characters |
 
 `before` may hold only a `caption` when nothing existed ("No check existed: commands ran directly."). `after` needs nodes.
 
@@ -30,15 +29,13 @@
 | `changed` | blue | after | Added or modified by the PR |
 | `improved` | green | after, edges and captions only | Behaviour that is better for someone. Needs evidence, like any benefit |
 
-The legend lists the states you used.
-
 ## Layout
 
 - Cells are shared: a component in both panels keeps the same `id`, `col` and `row`. The renderer rejects a spec that moves one.
 - A replacement can take the cell of what it replaces, with a new `id`.
 - Put the main flow left to right in row 0. Use row 1 and below for what hangs off it.
-- The highest `col` in either panel sets the box width for both. Three columns suit most briefs; four leaves room for about 15 characters per name line.
-- Names and purposes wrap to 2 lines at most.
+- The highest `col` in either panel sets the box width for both. Three columns suit most briefs; four leaves room for about 14 characters per name line.
+- Names and purposes wrap to 2 lines at most. Keep purposes to 1 line where you can: the longest one makes every box taller, and the brief should stay short on the page.
 - A `label` works only between nodes in the same row. The arrow then runs below the row, which suits responses and return paths. Elsewhere, put the meaning in the node's `purpose`.
 - An edge can't pass through a node. When the renderer reports one, move a node.
 
