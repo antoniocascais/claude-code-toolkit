@@ -59,6 +59,8 @@ INNER_X, INNER_W, COL_GAP = 72, 1216, 56
 MAX_COLS, MAX_NODE_W = 4, 480
 ROW_GAP, GROUP_PAD, GROUP_HEAD = 40, 20, 60
 LANE_DROP = 50
+# GitHub shows a pasted image at its pixel size, so this is the size readers get.
+PNG_WIDTH = 700
 
 problems = []
 
@@ -701,7 +703,8 @@ def main():
     svg = draw_brief(spec)
     with open(f"{out}.svg", "w", encoding="utf-8") as fh:
         fh.write(svg)
-    subprocess.run(["rsvg-convert", "--zoom", "2", "-o", f"{out}.png", f"{out}.svg"], check=True)
+    subprocess.run(["rsvg-convert", "--width", str(PNG_WIDTH), "--keep-aspect-ratio",
+                    "-o", f"{out}.png", f"{out}.svg"], check=True)
 
 
 if __name__ == "__main__":
