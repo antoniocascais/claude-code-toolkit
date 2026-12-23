@@ -5,6 +5,10 @@ allowed-tools:
   - Read
   - Write
 argument-hint: [optional topic or focus]
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # Visual Explainer

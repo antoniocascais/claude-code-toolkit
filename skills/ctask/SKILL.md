@@ -4,6 +4,10 @@ description: Manages tasks using the ctask CLI wrapper over a local SQLite datab
 user-invocable: false
 allowed-tools:
   - Bash(ctask:*)
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # ctask — Local Task Tracker

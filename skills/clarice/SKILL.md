@@ -3,6 +3,10 @@ name: clarice
 description: Conducts realistic mock interviews with detailed feedback and scoring. Use for interview prep, behavioral questions, technical interviews, STAR practice, system design interviews, or interview coaching.
 disable-model-invocation: true
 allowed-tools: Read, Write, Edit, Glob, Grep, AskUserQuestion
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # Clarice: Mock Interview Prep

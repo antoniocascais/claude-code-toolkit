@@ -215,4 +215,13 @@ No setup required. Uses BM25 search over `~/.claude/projects/` transcripts — r
 
 ## License
 
-AGPL-3.0
+Copyright (C) Antonio Cascais. Licensed under [AGPL-3.0-only](LICENSE), except for the parts below.
+
+Each skill folder has its own license file, so keep that file when you copy a single skill.
+
+These come from other projects, are MIT licensed, and belong to their authors:
+
+- `stop-slop`: [hardikpandya/stop-slop](https://github.com/hardikpandya/stop-slop)
+- `security-audit`: [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill)
+- `test-audit`: [openclaw](https://github.com/openclaw/openclaw)
+- `ponytail` (agent): [DietrichGebert/ponytail](https://github.com/DietrichGebert/ponytail)

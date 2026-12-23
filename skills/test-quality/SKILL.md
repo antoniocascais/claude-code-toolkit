@@ -7,6 +7,10 @@ description: >-
   but may be weak. Triggers on: unit test, test quality, test coverage, write tests,
   improve tests, review tests, test strength, mutation testing, boundary testing.
   For whether a test should exist at all, use test-audit.
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # Test Quality Guide

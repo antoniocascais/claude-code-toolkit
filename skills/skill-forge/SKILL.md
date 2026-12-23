@@ -4,6 +4,10 @@ description: Creates new Claude Code skills with proper structure and best pract
 allowed-tools: Read Write Edit Glob Grep AskUserQuestion
 argument-hint: [use-case-description]
 compatibility: Claude Code (uses context, agent, model, and hooks extensions)
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # Skill Creator
@@ -85,6 +89,10 @@ Use AskUserQuestion to collect:
    - Logging before tool use?
    - See `references/hooks.md` for patterns
 
+9. **Author and license** (optional) - ask if the skill will be shared; never assume either
+   - Skill folders get copied one at a time, so a repo-level LICENSE gets left behind
+   - Adapted from someone else's skill? Keep their license and copyright notice
+
 ### Step 2: Validate Name
 
 ```
@@ -114,8 +122,14 @@ disable-model-invocation: true        # optional: user-only invocation
 user-invocable: false                 # optional: Claude-only invocation
 argument-hint: {hint}                 # optional: autocomplete hint
 hooks: {}                             # optional: see references/hooks.md
+license: {spdx-id}                    # optional: e.g. MIT, AGPL-3.0-only
+metadata:                             # optional: string values only
+  author: {author}
+  source: {repo-url}
 ---
 ```
+
+If the user chose a license, also create `LICENSE.txt` in the skill folder: `Copyright (C) {author}`, the source URL, then the full license text. Leave the year out so it never needs updating. The text must be the license the user chose, which may differ from the repo's. Copy it from an existing file with `cp`, then add the header, because retyping it risks altering the terms. If there is no copy to hand, ask the user for one.
 
 Generate skill body matching the degree of freedom needed. Use imperative/infinitive form for instructions.
 
@@ -236,3 +250,4 @@ Before finalizing:
 - [ ] Skills with side effects use `disable-model-invocation: true`
 - [ ] No thinking-budget prose, no "show your reasoning" instruction (use `effort:`)
 - [ ] Skills using Claude Code extensions include `compatibility` field
+- [ ] Shared skills have `license`, `metadata.author` and a matching `LICENSE.txt`

@@ -8,6 +8,10 @@ allowed-tools:
   - Edit
   - Glob
   - Grep
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # LaTeX Presentation Skill

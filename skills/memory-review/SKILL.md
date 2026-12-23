@@ -7,6 +7,10 @@ allowed-tools:
   - Bash(python3 ${CLAUDE_SKILL_DIR}/scripts/review.py *)
   - Read(~/.claude/projects/*/memory/**)
   - Read(~/.claude/memory-reviews/**)
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # Memory review

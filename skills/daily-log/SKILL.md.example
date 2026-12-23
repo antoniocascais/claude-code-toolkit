@@ -10,6 +10,10 @@ allowed-tools:
   - AskUserQuestion
   - Bash(mkdir:*)
 argument-hint: [project-name]
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # Daily Log

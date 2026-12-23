@@ -3,6 +3,10 @@ name: quiz
 description: Generates multiple choice quiz questions based on current conversation context. Use when testing understanding, reviewing what was discussed, or wanting a knowledge check on the session.
 disable-model-invocation: true
 allowed-tools: Bash(date *), Read, Write
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # Conversation Quiz

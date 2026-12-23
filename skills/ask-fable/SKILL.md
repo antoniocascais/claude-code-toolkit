@@ -6,6 +6,10 @@ allowed-tools:
   - SendMessage
   - Read
 argument-hint: [task description]
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # Ask Fable 5
