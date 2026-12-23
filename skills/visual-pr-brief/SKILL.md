@@ -13,6 +13,10 @@ allowed-tools:
   - Bash(git log *)
   - Bash(make -C ${CLAUDE_SKILL_DIR} render *)
 compatibility: Requires docker, make and gh. The first render builds the image and needs network; later renders run offline.
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # Visual PR Brief

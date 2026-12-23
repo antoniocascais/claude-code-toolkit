@@ -4,6 +4,10 @@ description: Runs web searches and page fetches inside an isolated Docker contai
 allowed-tools:
   - Bash(make:*)
   - Read
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # web-sandbox

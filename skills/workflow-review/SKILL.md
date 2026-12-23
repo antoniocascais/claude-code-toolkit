@@ -16,6 +16,10 @@ allowed-tools:
   - Bash(~/.claude/skills/workflow-review/scripts/*:*)
   - Task
   - AskUserQuestion
+license: AGPL-3.0-only
+metadata:
+  author: Antonio Cascais
+  source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
 # Workflow Review Skill

@@ -10,9 +10,9 @@ Condensed field reference for quick lookup. For full context and examples, see t
 ## Optional Frontmatter (base spec — portable)
 
 - `allowed-tools`: pre-approved tools (space-delimited or YAML list) [experimental]
-- `license`: e.g., "MIT"
+- `license`: SPDX id (e.g., `MIT`), with the full text in `LICENSE.txt`
 - `compatibility`: environment requirements, ≤500 chars
-- `metadata`: arbitrary key-value mapping
+- `metadata`: string-to-string map; `author` and `source` go here, not at the top level
 
 ## Optional Frontmatter (Claude Code extensions)
 
@@ -46,6 +46,7 @@ Condensed field reference for quick lookup. For full context and examples, see t
 ```
 skill-name/
 ├── SKILL.md           # Required entry point
+├── LICENSE.txt        # Full license text, if the skill is shared
 ├── scripts/           # Executables (run, don't read)
 ├── references/        # Docs loaded as needed
 │   └── examples/      # Example outputs (allowed subdirectory)
