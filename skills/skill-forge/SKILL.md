@@ -129,7 +129,7 @@ metadata:                             # optional: string values only
 ---
 ```
 
-If the user chose a license, also create `LICENSE.txt` in the skill folder: `Copyright (C) {author}`, the source URL, then the full license text. Leave the year out so it never needs updating. Copy the text from an existing file, such as the repo's LICENSE, because retyping it from memory risks altering the terms. If there is no copy to hand, ask the user for one.
+If the user chose a license, also create `LICENSE.txt` in the skill folder: `Copyright (C) {author}`, the source URL, then the full license text. Leave the year out so it never needs updating. The text must be the license the user chose, which may differ from the repo's. Copy it from an existing file with `cp`, then add the header, because retyping it risks altering the terms. If there is no copy to hand, ask the user for one.
 
 Generate skill body matching the degree of freedom needed. Use imperative/infinitive form for instructions.
 
