@@ -229,6 +229,7 @@ FILES=(
     "skills/note-taking/SKILL.md"
     "skills/note-taking/scripts/scan-daily-logs.sh"
     "skills/planner/SKILL.md"
+    "skills/user-context/SKILL.md"
 )
 
 for file in "${FILES[@]}"; do
