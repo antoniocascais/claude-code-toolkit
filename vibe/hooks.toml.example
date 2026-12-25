@@ -1,0 +1,61 @@
+# Template of the live ~/.vibe/hooks.toml. Adjust the two path prefixes to
+# your machine, then copy to ~/.vibe/hooks.toml and restart Vibe:
+#   /path/to/.vibe/hooks/vibe-claude-guard.sh  -> the adapter (vibe/hooks/ here)
+#   /path/to/claude-code-toolkit/bin/          -> the original guard scripts
+#
+# Each hook runs the ORIGINAL script from bin/, unchanged, through the
+# adapter, which translates Vibe's pre_tool payload/protocol to Claude
+# Code's PreToolUse shape and back. Guard logic lives only in the original
+# scripts, so it cannot drift or weaken here.
+#
+# strict = true: if the adapter or the original script fails, Vibe DENIES the
+# tool call (fail closed) instead of letting it through with a warning.
+#
+# Matchers: re:(read_file|write_file|edit) covers the file tools (Vibe has no
+# Glob/Grep tools — shell search goes through bash, covered below);
+# re:(bash|process_start) covers foreground and background shell commands.
+#
+# Not ported (no Vibe equivalent event): the PreCompact/SessionStart(compact)
+# cluster — claude-precompact-checkpoint.sh, claude-precompact-daily-log-guard.sh,
+# claude-compact-reinject.sh, and claude-mark-daily-log.sh (its flag file is
+# read only by the PreCompact guard) — plus the statusline.
+
+[[hooks]]
+name = "block-sensitive-files"
+type = "pre_tool"
+match = "re:(read_file|write_file|edit)"
+strict = true
+description = "Block reads/writes of .env and gitignored files (original: claude-block-sensitive-files.sh)"
+command = "bash /path/to/.vibe/hooks/vibe-claude-guard.sh /path/to/claude-code-toolkit/bin/claude-block-sensitive-files.sh"
+
+[[hooks]]
+name = "block-sensitive-bash"
+type = "pre_tool"
+match = "re:(bash|process_start)"
+strict = true
+description = "Block shell commands touching .env, secrets, gitignored files, rm, cp/mv to /tmp (original: claude-block-sensitive-bash.sh)"
+command = "bash /path/to/.vibe/hooks/vibe-claude-guard.sh /path/to/claude-code-toolkit/bin/claude-block-sensitive-bash.sh"
+
+[[hooks]]
+name = "validate-git"
+type = "pre_tool"
+match = "re:(bash|process_start)"
+strict = true
+description = "Block force push, commit --amend, and write operations on main (original: claude-validate-git.sh)"
+command = "bash /path/to/.vibe/hooks/vibe-claude-guard.sh /path/to/claude-code-toolkit/bin/claude-validate-git.sh"
+
+[[hooks]]
+name = "validate-build"
+type = "pre_tool"
+match = "re:(bash|process_start)"
+strict = true
+description = "Block direct docker/pytest/npm test invocations in favor of Makefile targets (original: claude-validate-build.sh)"
+command = "bash /path/to/.vibe/hooks/vibe-claude-guard.sh /path/to/claude-code-toolkit/bin/claude-validate-build.sh"
+
+[[hooks]]
+name = "block-absolute-paths"
+type = "pre_tool"
+match = "re:(bash|process_start)"
+strict = true
+description = "Style rule: prefer relative paths inside the project (original: claude-block-absolute-paths.sh)"
+command = "bash /path/to/.vibe/hooks/vibe-claude-guard.sh /path/to/claude-code-toolkit/bin/claude-block-absolute-paths.sh"

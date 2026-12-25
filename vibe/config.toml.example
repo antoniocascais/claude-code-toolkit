@@ -1,0 +1,10 @@
+# Template of the live ~/.vibe/config.toml. Adjust paths to your machine,
+# then copy to ~/.vibe/config.toml and restart Vibe.
+
+# Skills load read-only from this toolkit's skills/ directory.
+skill_paths = ["/path/to/claude-code-toolkit/skills"]
+
+theme = "ansi-light"
+active_model = "mistral-5-0-flash"
+include_commit_signature = false
+default_approval_policy = "smart-approve"
