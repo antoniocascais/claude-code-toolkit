@@ -147,7 +147,6 @@
       "effortLevel": "high"
     }
   },
-  "advisorModel": "fable",
   "promptSuggestionEnabled": false,
   "tui": "fullscreen",
   "skipDangerousModePermissionPrompt": true,
