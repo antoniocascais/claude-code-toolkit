@@ -27,6 +27,7 @@ My Claude Code configs — grab what you need.
 | `security-audit` | Source-first security review and full codebase audits with structured findings — vendored from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT) |
 | `memory-review` | Reviews this project's auto-memory in a local browser page (remove checkbox and comment per memory), then applies the report to the memory files (user-invoked only) |
 | `kernel-cve-check` | Kernel CVE exposure from the kernel.org CNA records for hosts trivy/arch-audit can't scan (Arch, Manjaro) — current vs candidate version, filtered to loaded/installed modules |
+| `user-context` | Load context from the closest-matching topic folder (fuzzy) — Vibe-compatible skill version of the `user/context` command |
 
 ### Commands
 | Command | Description |
