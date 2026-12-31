@@ -9,7 +9,7 @@ My Claude Code configs — grab what you need.
 ### Skills
 | Skill | Description |
 |-------|-------------|
-| `skill-forge` | Scaffolds new skills following official spec |
+| `skill-forge` | Creates and validates shared skills for Codex, Claude Code and Mistral Vibe |
 | `pr-review` | Code review for diffs, commits, branches, PRs — correctness/security scanners plus an SRE operational-risk lens, with scope-aware secret scans and explicit coverage gaps |
 | `note-taking` | Task notes + knowledge base management (includes daily log promotion) |
 | `daily-log` | Per-project daily session log — mid-level summaries with notes.md promotion flags |

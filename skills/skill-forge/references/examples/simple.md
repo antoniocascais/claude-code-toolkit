@@ -1,6 +1,6 @@
-# Example: Simple Skill (SKILL.md only)
+# Manual notification check
 
-A skill with side effects, restricted tools, no resources.
+Pair the skill with an explicit invocation policy because it contacts an external service.
 
 ## Generated SKILL.md
 
@@ -8,7 +8,6 @@ A skill with side effects, restricted tools, no resources.
 ---
 name: test-notification-sender
 description: Sends test notifications to configured channels. Use when testing alerting pipelines, verifying webhook delivery, or debugging notification routing.
-allowed-tools: Read Bash(curl:*)
 disable-model-invocation: true
 ---
 ```
@@ -21,16 +20,16 @@ Send test notifications to verify alerting pipelines.
 ## Instructions
 
 ### Step 1: Identify Target
-Use AskUserQuestion to confirm:
+Use the authorized target from the request. Ask for missing details before sending anything.
 - Channel type (Slack, PagerDuty, email, webhook)
 - Environment (staging/production)
 
 ### Step 2: Send Test
-Run the appropriate curl command for the channel type.
-Include a timestamp and session identifier in the payload.
+Send one authorized test through the configured integration. Keep credentials out of output.
+Include a timestamp and a unique test identifier in the payload.
 
 ### Step 3: Verify Delivery
-Confirm the notification was received. If it fails:
+Distinguish provider acceptance from confirmed delivery. If it fails:
 - Check webhook URL is reachable
 - Verify auth token is valid
 - Check channel/routing configuration
@@ -44,9 +43,12 @@ Token scope missing. Needs `chat:write` and `incoming-webhook`.
 Test events with same dedup_key merge. Use unique keys per test.
 ```
 
-## Why this works
+## Generated agents/openai.yaml
 
-- `disable-model-invocation: true` — sends real notifications, user controls timing
-- `allowed-tools` restricted to `Read` + `Bash(curl:*)` — can't write files or run arbitrary commands
-- Troubleshooting included — common failure modes addressed inline
-- Description includes trigger phrases: "testing alerting", "webhook delivery", "notification routing"
+```yaml
+policy:
+  allow_implicit_invocation: false
+```
+
+Manual selection controls when the skill loads. Sending a notification
+still requires authorization for the intended destination.

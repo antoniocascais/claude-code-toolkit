@@ -1,253 +1,90 @@
 ---
 name: skill-forge
-description: Creates new Claude Code skills with proper structure and best practices. Use when user wants to create a skill, update an existing skill, add a new command, scaffold a workflow, define skill hooks, or asks "how do I make a skill".
-allowed-tools: Read Write Edit Glob Grep AskUserQuestion
-argument-hint: [use-case-description]
-compatibility: Claude Code (uses context, agent, model, and hooks extensions)
+description: Creates, updates and validates reusable Agent Skills for Codex, Claude Code and Mistral Vibe. Use for skill design, invocation policy, portability reviews and packaging scripts or references.
 license: AGPL-3.0-only
 metadata:
   author: Antonio Cascais
   source: https://github.com/antoniocascais/claude-code-toolkit
 ---
 
-# Skill Creator
+# Skill Forge
 
-Creates Claude Code skills following official best practices.
+Build one shared workflow by default. Keep provider-specific behavior explicit
+when the task depends on a particular runtime, data format or tool.
 
-## Core Principles
+## Establish the contract
 
-### Only Add What Claude Doesn't Have
-Claude is already smart. Only include domain-specific context it lacks:
-- API quirks, library gotchas, edge cases
-- Your org's conventions and patterns
-- Domain knowledge not in training data
+- Identify a realistic request, the expected result and a nearby request that
+  belongs to another skill. Check existing skills for overlap before creating one.
+- Use the user's request and repository conventions to infer the destination,
+  inputs and desired invocation mode. Ask only about material ambiguity.
+- Separate permission to load instructions from permission to perform an action.
+  Describe what can run unattended, what needs approval and where to stop.
+- Preserve existing invocation choices, attribution, hooks and user changes
+  when revising a skill. Flag incompatible requirements before changing behavior.
 
-### Degrees of Freedom
-Match instruction specificity to task fragility:
+## Choose a source
 
-| Level | When | Example |
-|-------|------|---------|
-| **High freedom** | Multiple valid approaches | Code review (heuristics, not rigid steps) |
-| **Medium freedom** | Preferred pattern exists | Reports (customizable scripts) |
-| **Low freedom** | Fragile operations | DB migrations (exact commands, no deviation) |
+In this toolkit, work in `skills/<name>/`. If setup renders a private
+`SKILL.md`, edit the tracked `SKILL.md.example` and preserve its placeholders.
+Check how the target install discovers the skill before adding copies or links.
+Elsewhere, use the requested project's existing skill root.
 
-### Progressive Disclosure
-Context loads in 3 levels:
-1. **Metadata** (~100 tokens) - name + description, always in context
-2. **SKILL.md body** (<5000 tokens recommended) - loaded when skill triggers
-3. **Resources** (unlimited) - scripts/, references/, assets/ loaded as needed
+Use [the field and runtime reference](references/spec-reference.md) for
+discovery paths, frontmatter rules, explicit invocation and tool permissions.
+For shared manual-only skills, pair `disable-model-invocation: true` with
+`policy.allow_implicit_invocation: false` in `agents/openai.yaml`.
 
-## Workflow
+## Write the entry point
 
-### Step 1: Gather Requirements
+Start with the smallest useful interface. For example,
 
-Use AskUserQuestion to collect:
-
-1. **Skill name** - lowercase, hyphens only, ≤64 chars
-   - Good: `pdf-processor`, `code-reviewer`, `deploy-helper`
-   - Bad: `PDF_Processor`, `my cool skill`
-
-2. **Description** - what it does + when to use it (≤1024 chars)
-   - Third person ("Processes...", "Generates...")
-   - Include ALL trigger keywords in description (primary discovery mechanism)
-   - Example: "Processes PDF files to extract text and tables. Use when working with PDFs, extracting document content, or converting PDF to markdown."
-
-3. **Allowed tools** (optional) - restrict capabilities
-   - Space-delimited: `Read Glob Grep`
-   - YAML list (cleaner for many tools):
-     ```yaml
-     allowed-tools:
-       - Read
-       - Write
-       - Bash(git:*)
-     ```
-   - Bash patterns: `Bash(git:*)`, `Bash(git diff:*)`
-   - Unrestricted: omit field entirely
-
-4. **Complexity** - determines resource structure
-   - Simple: SKILL.md only
-   - Medium: + references/ for docs
-   - Complex: + scripts/ for automation, assets/ for templates and static files
-
-5. **Execution context** (optional)
-   - Needs isolated context? → `context: fork`
-   - Specific agent type? → `agent: Explore` / `Plan`
-   - Model override? → `model: haiku` / `sonnet` / `opus` / `fable` / `inherit` / full model ID
-   - Effort override? → `effort: low` / `medium` / `high` / `xhigh` / `max` (fixed for the whole invocation; set it here, not with "think hard"/"ultrathink" prose)
-
-6. **Invocation control** (optional)
-   - User-only trigger (side effects like deploy, commit)? → `disable-model-invocation: true`
-   - Claude-only (background knowledge, not actionable as command)? → `user-invocable: false`
-   - See [Invocation Control](#invocation-control) for the interaction matrix
-
-7. **Arguments** (optional)
-   - Does the skill accept arguments? → use `$ARGUMENTS` in body
-   - Autocomplete hint? → `argument-hint: [issue-number]`
-
-8. **Hooks** (optional) - lifecycle automation
-   - Validation after writes?
-   - Logging before tool use?
-   - See `references/hooks.md` for patterns
-
-9. **Author and license** (optional) - ask if the skill will be shared; never assume either
-   - Skill folders get copied one at a time, so a repo-level LICENSE gets left behind
-   - Adapted from someone else's skill? Keep their license and copyright notice
-
-### Step 2: Validate Name
-
-```
-- Only lowercase letters, numbers, hyphens
-- No leading/trailing hyphens, no consecutive hyphens
-- ≤64 characters
-- Not reserved: anthropic, claude
-- Must match parent directory name
-```
-
-### Step 3: Generate Skill
-
-**Default location**: `~/.claude/skills/{skill-name}/`
-
-Create `SKILL.md` with:
-
-```yaml
+```markdown
 ---
-name: {skill-name}
-description: {description}
-allowed-tools: {tools}                # optional: space-delimited or YAML list
-context: fork                         # optional: isolated execution
-agent: {agent-type}                   # optional: Explore, Plan, general-purpose
-model: {model}                        # optional: haiku, sonnet, opus, fable, inherit, or full ID
-effort: {level}                       # optional: low, medium, high, xhigh, max
-disable-model-invocation: true        # optional: user-only invocation
-user-invocable: false                 # optional: Claude-only invocation
-argument-hint: {hint}                 # optional: autocomplete hint
-hooks: {}                             # optional: see references/hooks.md
-license: {spdx-id}                    # optional: e.g. MIT, AGPL-3.0-only
-metadata:                             # optional: string values only
-  author: {author}
-  source: {repo-url}
+name: compare-rollout-plans
+description: Compares two proposed rollout plans for blast radius and rollback gaps. Use for planning before deployment.
 ---
+
+# Compare rollout plans
+
+Identify the first irreversible step in each plan and the evidence needed
+to roll back safely. Report affected services, missing signals and the
+smallest change that would make recovery testable. Leave live systems alone.
 ```
 
-If the user chose a license, also create `LICENSE.txt` in the skill folder: `Copyright (C) {author}`, the source URL, then the full license text. Leave the year out so it never needs updating. The text must be the license the user chose, which may differ from the repo's. Copy it from an existing file with `cp`, then add the header, because retyping it risks altering the terms. If there is no copy to hand, ask the user for one.
+- Pick a descriptive name that makes sense even when only names are visible.
+  Explain the outcome and selection boundary in a concise description.
+- Capture domain knowledge, failure modes and constraints the agent would
+  otherwise have to rediscover. Omit generic advice and lists of synonyms.
+- Use judgment for open-ended reviews. Specify exact inputs, validation and
+  failure handling for fragile operations. Avoid asking twice for known facts.
+- Keep the entry point under 500 lines where practical. Link directly to
+  optional references and explain when to read each one.
+- Put repeatable operations in `scripts/` and reusable output files in `assets/`.
+  Document dependencies, inputs, outputs, side effects and failure signals.
+- Resolve resources from the directory containing the loaded skill. Pass the
+  resolved path to shell commands even when the working directory is elsewhere.
+- Use ordinary request text for portable arguments. If a hook provides
+  essential data, describe a safe direct fallback or declare the requirement.
+- Preserve upstream notices. For a shared skill with a chosen license, include
+  the matching license text and confirmed author/source metadata. Never guess them.
 
-Generate skill body matching the degree of freedom needed. Use imperative/infinitive form for instructions.
+For examples, see [manual notification checks](references/examples/simple.md)
+and [reports with optional references](references/examples/medium.md).
+For Claude Code only, consult [execution and arguments](references/advanced-features.md)
+or [lifecycle hooks](references/hooks.md) when the workflow calls for them.
 
-### Step 4: Post-Creation
+## Verify the result
 
-```
-✅ Skill created at: ~/.claude/skills/{skill-name}/
-✅ Skill is immediately available (hot-reload enabled)
-```
-
-### Step 5: Iterate (User)
-
-Inform user of the iteration loop:
-1. Test skill on real tasks
-2. Note where Claude struggles or produces poor output
-3. Return to refine SKILL.md or add references/scripts
-4. Repeat until quality is consistent
-
-## Invocation Control
-
-Two fields control who can invoke a skill and how it loads into context:
-
-| Frontmatter | User can invoke | Claude can invoke | Context loading |
-|-------------|----------------|-------------------|-----------------|
-| (default) | Yes | Yes | Description always in context, body loads when invoked |
-| `disable-model-invocation: true` | Yes | No | Description NOT in context, body loads when user invokes |
-| `user-invocable: false` | No | Yes | Description always in context, body loads when invoked |
-
-**When to use `disable-model-invocation: true`:**
-- Skills with side effects: deploy, commit, send messages, delete resources
-- Skills where timing matters: user wants to control when it runs
-
-**When to use `user-invocable: false`:**
-- Background knowledge that isn't actionable as a command
-- Context skills like `legacy-system-context` — Claude should know it, but `/legacy-system-context` isn't a meaningful user action
-
-## Workflow Patterns
-
-**Sequential**: Step 1 → 2 → 3 (most skills)
-**Conditional**: Decision trees based on input type or user choice (see `webapp-testing/`)
-**Multi-phase**: Plan → validate → execute → verify (for destructive operations)
-
-For enforcing phase gates (hard stops between phases), see `references/advanced-features.md`.
-
-For resource types (scripts/, references/, assets/) and their context loading behavior, see `references/spec-reference.md`.
-
-## Writing Style
-
-Applies to skills, CLAUDE.md, subagent descriptions, and prompts.
-
-- Use one term per concept, everywhere.
-- Write one instruction per line.
-- Use imperative mood.
-- Trim always-loaded context. CLAUDE.md and skill descriptions are paid on every turn.
-- Give every rule a why-clause. Justified rules get followed; bare prohibitions get dropped.
-- Promote load-bearing rules into hooks or permissions. Prose is advisory; hooks are enforced.
-
-## Anti-Patterns
-
-- No README.md, CHANGELOG.md, INSTALLATION_GUIDE.md — only include what Claude needs to execute
-- No "When to Use This Skill" in body — triggers come from description; body loads AFTER triggering
-- No duplicated info between SKILL.md and references/ — pick one location
-- No deeply nested references — keep one level deep from SKILL.md (except `examples/` subdirectories)
-- No time-sensitive information (dates, version-specific instructions that will rot)
-- No hardcoded absolute paths
-- No "think hard" / "think step by step" / thinking-budget ladders — thinking is always on and prose doesn't steer it; use `effort:` frontmatter
-- No instruction to write out, echo, or explain internal reasoning as response text — trips the `reasoning_extraction` refusal on Opus 5.5 and Fable. Asking for a brief justification of a conclusion is fine; asking to reproduce the thinking is not
-
-## Advanced Features
-
-For isolated execution (`context: fork`), string substitution (`$ARGUMENTS`), dynamic context injection, phase gates, and skill hooks — see `references/advanced-features.md`.
-
-For skill hook syntax and patterns, see `references/hooks.md`.
-
-## Quick Reference
-
-For the condensed field spec, directory structure, and description budget, see `references/spec-reference.md`.
-
-## Example Output
-
-Generated skill examples at each complexity level:
-- `references/examples/simple.md` — SKILL.md only, no resources
-- `references/examples/medium.md` — with references/ and allowed-tools
-
-Use these as templates when generating skills. For more examples: `git clone https://github.com/anthropics/skills.git /tmp/claude-skills-examples`
-
-## Troubleshooting
-
-### Skill name collision
-Before creating, check if a skill already exists: `ls ~/.claude/skills/{name}/`. If it does, ask the user whether to update or choose a different name.
-
-### YAML parse errors
-Common causes:
-- Description contains unquoted colons — wrap in quotes: `description: "Deploy helper: automates releases"`
-- Missing `---` delimiters (need both opening and closing)
-- Indentation mismatch in YAML lists
-
-### Skill not triggering after creation
-The description is the primary discovery mechanism. Check:
-- Does it include trigger phrases users would actually say?
-- Is it too generic? ("Helps with projects" won't trigger)
-- Is it too narrow? Missing synonyms or paraphrases
-
-## Best Practices Checklist
-
-Before finalizing:
-
-- [ ] Description is third person with ALL trigger keywords
-- [ ] Description includes both what + when (trigger scenarios)
-- [ ] SKILL.md under 500 lines (split to references/ if needed)
-- [ ] Degree of freedom matches task fragility
-- [ ] No hardcoded paths or time-sensitive info
-- [ ] No "When to Use" section in body (triggers belong in description)
-- [ ] Consistent terminology throughout
-- [ ] Reference files >100 lines have TOC
-- [ ] References one level deep (except `examples/` subdirectories)
-- [ ] Scripts are black-box (documented inputs/outputs, not read into context)
-- [ ] Skills with side effects use `disable-model-invocation: true`
-- [ ] No thinking-budget prose, no "show your reasoning" instruction (use `effort:`)
-- [ ] Skills using Claude Code extensions include `compatibility` field
-- [ ] Shared skills have `license`, `metadata.author` and a matching `LICENSE.txt`
+1. Parse YAML and check the folder name, declared inputs and referenced files.
+   For templates, test a sample rendering without overwriting live settings.
+2. In this toolkit, run `bats tests/test-skill-invocation.bats` from the repo
+   root with Python 3 and PyYAML. It checks Git-tracked sources and policies.
+   Check new untracked and private files separately until covered.
+3. Exercise safe scripts from another working directory with representative
+   inputs and a failure case. Use disposable fixtures for writes.
+4. When a target runtime is available, check discovery, explicit invocation,
+   a natural request and a near miss. A manual-only skill should stay idle on
+   the natural request. Verify the resulting behavior separately from selection.
+5. Report what changed, the tests run and any unverified runtimes. Distinguish
+   validator limitations from observed runtime failures.

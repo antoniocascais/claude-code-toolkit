@@ -1,63 +1,53 @@
-# Skill Spec Quick Reference
+# Shared skill format and runtime differences
 
-Condensed field reference for quick lookup. For full context and examples, see the main SKILL.md.
+## Portable entry point
 
-## Required Frontmatter
+Follow the [Agent Skills specification](https://agentskills.io/specification).
+Put YAML between opening and closing `---` delimiters at the start of `SKILL.md`.
 
-- `name`: lowercase, hyphens, ≤64 chars, must match directory name
-- `description`: what + when (triggers), third person, ≤1024 chars
+| Field | Guidance |
+|---|---|
+| `name` | Required. Match the directory name. Use 1–64 lowercase letters, digits and single internal hyphens. |
+| `description` | Required. Use 1–1024 characters. Explain the task and when to select it. Quote YAML-sensitive text. |
+| `compatibility` | Optional. State required clients, system packages or network access in at most 500 characters. |
+| `license` | Optional. Identify the license or point to its bundled text. |
+| `metadata` | Optional string-to-string map for author, source and other annotations. |
+| `allowed-tools` | Experimental. The specification uses a space-separated string. Check how each client parses tool patterns containing spaces. |
 
-## Optional Frontmatter (base spec — portable)
+## Discovery and selection
 
-- `allowed-tools`: pre-approved tools (space-delimited or YAML list) [experimental]
-- `license`: SPDX id (e.g., `MIT`), with the full text in `LICENSE.txt`
-- `compatibility`: environment requirements, ≤500 chars
-- `metadata`: string-to-string map; `author` and `source` go here, not at the top level
+| Client | Typical roots | Explicit selection | Manual-only setting |
+|---|---|---|---|
+| [Codex](https://developers.openai.com/codex/skills/) | Project `.agents/skills`, user `~/.agents/skills` | `$skill-name` | `agents/openai.yaml` policy below |
+| [Vibe](https://docs.mistral.ai/vibe/code/cli/skills) | Configured `skill_paths`, trusted project and user `.vibe/skills` or `.agents/skills` | `/skill-name` in the CLI | `disable-model-invocation: true` |
+| [Claude Code](https://code.claude.com/docs/en/skills) | Project `.claude/skills`, user `~/.claude/skills` | `/skill-name` | `disable-model-invocation: true` |
 
-## Optional Frontmatter (Claude Code extensions)
+Codex CLI can omit descriptions from the initial catalog. Check the actual
+client's skill list and source path when diagnosing missing or duplicate skills.
+A picker entry alone does not demonstrate automatic selection.
 
-- `disable-model-invocation`: `true` to prevent Claude auto-invocation (default: `false`)
-- `user-invocable`: `false` to hide from slash command menu (default: `true`)
-- `argument-hint`: autocomplete hint for expected arguments
-- `model`: model override: `haiku`, `sonnet`, `opus`, `fable`, `inherit`, or a full model ID (e.g. `claude-sonnet-5`)
-- `effort`: `low` | `medium` | `high` | `xhigh` | `max` — overrides session effort for the whole invocation (also valid in agents/*.md and commands/*.md)
-- `context`: `fork` for isolated sub-agent execution
-- `agent`: agent type when forked (e.g., `Explore`, `Plan`, `general-purpose`)
-- `hooks`: skill-specific lifecycle hooks (see `hooks.md`)
+For explicit-only use, keep the frontmatter flag for Claude Code and Vibe.
+Merge this policy into the skill's `agents/openai.yaml`, preserving existing UI
+and dependencies. Use YAML booleans.
 
-## Body Guidelines
-
-- Keep under 500 lines
-- Use progressive disclosure: split to references/ when approaching limit
-- No time-sensitive information
-- Consistent terminology
-- Use imperative/infinitive form for instructions
-
-## Resource Types
-
-| Type | Purpose | Context Loading |
-|------|---------|-----------------|
-| `scripts/` | Executables for deterministic tasks | Run as black-box, don't read into context |
-| `references/` | Documentation, API specs | Loaded on-demand when needed |
-| `assets/` | Templates, images, fonts, static files | Used in output, not loaded into context |
-
-## Directory Structure
-
-```
-skill-name/
-├── SKILL.md           # Required entry point
-├── LICENSE.txt        # Full license text, if the skill is shared
-├── scripts/           # Executables (run, don't read)
-├── references/        # Docs loaded as needed
-│   └── examples/      # Example outputs (allowed subdirectory)
-└── assets/            # Templates, images, fonts, static files
+```yaml
+policy:
+  allow_implicit_invocation: false
 ```
 
-## Reference Files
+On Claude Code and Vibe, `user-invocable: false` hides the slash command while
+leaving model invocation available. Combining it with manual-only mode can
+remove both invocation paths.
 
-- Keep one level deep from SKILL.md (except `examples/` subdirectories)
-- Files >100 lines should include a TOC at the top
+## Permissions and execution
 
-## Description Budget
-
-Skill descriptions are loaded into context at startup. Budget is 2% of context window (fallback: 16K chars). If many skills exist, some may be excluded — check with `/context`.
+- Claude Code can pre-approve tools via `allowed-tools`. Vibe reads the field
+  without enforcing it. Use each client's permission controls for restrictions.
+  For complex Claude tool patterns, a supported YAML list preserves spaces.
+  Avoid comma-delimited strings that leave punctuation in parsed tool names.
+- Claude-specific substitutions such as `$ARGUMENTS` and `${CLAUDE_SKILL_DIR}`,
+  isolated execution, model overrides and hooks need explicit client support.
+  Keep required behavior understandable when another client reads plain Markdown.
+- A provider-specific skill can declare its dependency in `compatibility`.
+  Verify the prerequisite before acting. Descriptive metadata alone cannot
+  enforce that a runtime, tool or data directory exists.

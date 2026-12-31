@@ -1,4 +1,4 @@
-# Skill Hooks Reference
+# Claude Code skill hooks
 
 Skills can define lifecycle hooks scoped to their execution. Hooks run shell commands that receive JSON data via stdin.
 
