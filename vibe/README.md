@@ -29,7 +29,7 @@ placeholders when installing.
 ## Deliberately not included
 
 - **Global instructions (`~/.vibe/AGENTS.md`)** — the live file symlinks the
-  private `CLAUDE.md`; see `../CLAUDE.md.example` for the public template.
+  private `AGENTS.md`; see `../AGENTS.md.example` for the public template.
 - **The compaction cluster** (`claude-precompact-checkpoint.sh`,
   `claude-precompact-daily-log-guard.sh`, `claude-compact-reinject.sh`,
   `claude-mark-daily-log.sh`) — Vibe has no pre-compact hook event, so these
