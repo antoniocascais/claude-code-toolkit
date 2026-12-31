@@ -29,12 +29,12 @@ My Claude Code configs — grab what you need.
 | `security-audit` | Source-first security review and full codebase audits with structured findings — vendored from [cloudflare/security-audit-skill](https://github.com/cloudflare/security-audit-skill) (MIT) |
 | `memory-review` | Reviews this project's auto-memory in a local browser page (remove checkbox and comment per memory), then applies the report to the memory files (user-invoked only) |
 | `kernel-cve-check` | Kernel CVE exposure from the kernel.org CNA records for hosts trivy/arch-audit can't scan (Arch, Manjaro) — current vs candidate version, filtered to loaded/installed modules |
-| `user-context` | Load context from the closest-matching topic folder (fuzzy) — Vibe-compatible skill version of the `user/context` command |
+| `user-context` | Explicit, read-only handover from a knowledge article or project notes and the three latest available sessions |
 
 ### Commands
 | Command | Description |
 |---------|-------------|
-| `user/context` | Load context from topic folders |
+| `user/context` | Manual Claude command for the same read-only handover as `user-context` |
 
 ### Agents
 | Agent | Description |
@@ -157,6 +157,23 @@ Everything else — the remaining skills, commands, and agents — is used strai
 mkdir -p /path/to/your/notes/folder/tasks_notes
 mkdir -p /path/to/your/notes/folder/knowledge_base
 ```
+
+### Notes recovery and upgrades
+
+Refresh `daily-log` and `note-taking` together during setup. Update both
+`user-context` and the Claude `user/context` command to keep their behavior
+aligned. Review local customizations before overwriting generated files.
+
+Recaps and ordinary appends work without Git. Before cleanup, promotion
+marker changes or reopening a processed log, the skills require a clean
+Git repository containing the notes and committed copies of existing targets.
+Even unrelated untracked files can block these operations. Review outstanding
+changes before committing anything. The skills never automatically commit
+a dirty vault to make the check pass.
+
+Promotions leave today's log open. An existing processed marker stops a new
+append until you approve reopening and the recovery check passes. If a manual
+compaction requires a fresh log entry, resolve any reopening blocker first.
 
 ### 4. Link to Claude Code (if needed)
 

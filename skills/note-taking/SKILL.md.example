@@ -1,6 +1,6 @@
 ---
 name: note-taking
-description: Manages task notes and knowledge base entries. Use when creating/updating notes, curating knowledge, reviewing task progress, saving session progress, remembering information, writing notes, promoting daily log entries, or at session end for cleanup.
+description: Curates current project notes and reusable knowledge, including promoting flagged daily log entries. Use daily-log for chronological session summaries.
 allowed-tools:
   - Read
   - Write
@@ -26,14 +26,16 @@ Manages task notes and knowledge base entries across sessions.
 
 ## Workflow
 
-Execute these steps in order, with ONE user interaction point.
+Review the proposed batch before writing. Stop on a failed safety check even if the user already approved the proposal.
 
 ### Step 1: Assess
 
 1. Read existing notes (if any)
 2. Calculate file size in characters
-3. Review the daily log scan results injected by the UserPromptSubmit hook
-4. If flagged items exist, read those daily log files and extract entries marked with `**→ notes.md**:`
+3. For project notes, use injected scan results as hints. Check the selected
+   project's `daily_log/*.md` for `**→ notes.md**:` regardless of age. A file-level
+   marker can hide older pending entries from the hook. Report scan failures.
+4. Read flagged entries only for the selected project. Check for information already incorporated before proposing changes.
 
 ### Step 2: Analyze & Propose
 
@@ -50,42 +52,52 @@ Proposed changes:
 - CONSOLIDATE: Merge 4 session logs → 1 summary
 ```
 
-### Step 3: Ask (Single Interaction)
+### Step 3: Approval and recovery check
 
-**Use AskUserQuestion with multiple questions:**
+Ask once about the proposed changes using the available question mechanism.
+Include any removals, consolidations and promotion marker updates. Require
+explicit approval for writes. Honor approval already given within scope.
+Missing, dismissed or timed-out answers authorize nothing.
+A size target never authorizes pruning.
 
-```json
-{
-  "questions": [
-    {
-      "question": "Apply these changes to notes?",
-      "header": "Apply",
-      "options": [
-        {"label": "Yes, apply", "description": "Write the proposed changes"},
-        {"label": "No, cancel", "description": "Abort without changes"}
-      ],
-      "multiSelect": false
-    },
-    {
-      "question": "Commit to git? (knowledge base only)",
-      "header": "Commit",
-      "options": [
-        {"label": "Yes, commit", "description": "Stage and commit changes"},
-        {"label": "No, skip", "description": "Leave uncommitted"}
-      ],
-      "multiSelect": false
-    }
-  ]
-}
-```
+Immediately before the first write in a batch that removes, replaces, condenses or moves
+existing information, check every affected repository. This includes deleting
+files, changing promotion markers and reopening processed logs.
+Pure additions and read-only requests can proceed
+without this check, subject to normal write authorization.
 
-For task notes, only ask the first question.
+- Resolve the repository from each target's actual parent directory with
+  `git -C "$dir" rev-parse --show-toplevel`. For a new destination start at its
+  nearest existing ancestor. Run checks from the repository root without
+  `-C` when already there. Resolve paths relative to that root.
+- Require a successful `git -C "$root" status --porcelain=v1 --untracked-files=all --ignore-submodules=none`
+  with empty output across the whole repository.
+- Verify each existing file being changed is tracked and recoverable from HEAD.
+  Use `git -C "$root" ls-files --error-unmatch -- "$relative_path"` and compare
+  the file with its committed copy using
+  `git -C "$root" show "HEAD:$relative_path" | cmp - "$absolute_path"`
+  with pipeline failure detection. Ignored files may be absent from status.
+- If anything is dirty, uncommitted, missing from HEAD or unverifiable, **stop
+  before writing anything**. Explain the blocker and ask whether to defer cleanup,
+  do additions only, or arrange a reviewed commit first. Never auto-stage,
+  commit, stash or discard work to satisfy the check. Recheck before retrying.
+- On an interrupted promotion, inspect the relevant diff read-only. Report
+  which approved items reached the destination and which markers remain pending.
+  If dirty, wait for a reviewed commit or other user-directed resolution.
+  After a fresh check, update only missing content or outstanding markers.
 
 ### Step 4: Execute
 
-If user approved:
-1. Write the changes
-2. Report summary: file path, initial/final size, changes applied
+Apply only approved changes. Check for concurrent edits before changing each
+file and stop on unexpected differences. Verify the destination before marking
+any source as promoted. Report paths, initial/final sizes and outstanding items.
+
+If changes remain uncommitted, explain that the next cleanup or promotion will
+stop until the repository is clean. Offer a separate commit for task notes or
+knowledge-base changes. Show the proposed diff and require explicit commit
+authorization. If unrelated changes are staged or the target had prior edits,
+stop and ask before staging or committing. Commit only approved paths and
+verify the resulting diff. Never include unrelated work.
 
 ---
 
@@ -93,7 +105,7 @@ If user approved:
 
 ### Task Notes (Temporary)
 - **Path**: `/path/to/claude/tasks_notes/<task_name>/notes.md`
-- **Audience**: Claude only
+- **Audience**: Agents resuming project work
 
 ### Knowledge Base (Permanent)
 - **Path**: `/path/to/claude/knowledge_base/<domain>/<topic>.md`
@@ -107,10 +119,15 @@ If user approved:
 
 ## File Size Limit
 
-Target: **under 10k chars**. If over, propose trimming by:
+Keep project notes current. Preserve decisions, rationale and unresolved blockers.
+Daily logs retain chronology. Use Git history for recovery of committed content.
+Create an archive only when requested.
+
+Target **under 10k characters**. From 8k, propose consolidation. Over 10k,
+propose a smaller structure or extracting reusable knowledge by:
 - Consolidating session logs
 - Removing outdated sections
-- Archiving completed work
+- Summarizing completed work that still informs current decisions
 
 ## Essential Tags (Knowledge Base)
 
@@ -120,34 +137,20 @@ Target: **under 10k chars**. If over, propose trimming by:
 
 ## Daily Log Promotion
 
-Automatically triggered by the `UserPromptSubmit` hook scan results. When the hook reports
-files with flagged items (`SCAN:` lines with count > 0), process them as part of the proposal.
+Use the candidates from Step 1. Include the destination section for each
+candidate in the proposal. Leave deferred or declined entries pending.
 
-### Step 1: Read Flagged Files
+After verifying each approved item in the destination, replace its exact
+`**→ notes.md**:` with `**✓ promoted**:`. On retry, reconcile existing
+destination text before inserting anything. Never mark a failed write as promoted.
 
-Read each daily log file listed as `SCAN:` with flagged items > 0.
-Extract entries marked with `**→ notes.md**:`.
-
-### Step 2: Propose Promotion
-
-Include flagged items in the Step 2 (Analyze & Propose) output, showing where they fit in notes.md:
-```
-Flagged items from daily_log/2026-02-25.md:
-
-1. "ArgoCD CRD ordering matters for sync waves"
-   → ADD to "Lessons Learned" section
-
-2. "Helm values override pattern for multi-env"
-   → ADD to "Technical Stack" section
-```
-
-### Step 3: Approve & Apply
-
-Follow the standard Step 3 (Ask) and Step 4 (Execute) workflow above.
-
-After promotion:
-1. Replace `**→ notes.md**:` with `**✓ promoted**:` in the daily log entry
-2. Append `<!-- notes-processed: YYYY-MM-DDTHH:MM -->` at end of the daily log file
+Keep today's log open for later sessions. Update individual promoted items
+but never add a file-level marker to today's log. Only close a log whose
+filename date is earlier than the current local day and whose pending items
+are all resolved. Append `<!-- notes-processed: YYYY-MM-DDTHH:MM -->` once
+when closing it. Leave undated or future files open.
+If pending entries coexist with a processed marker, report the inconsistency
+and ask how to reconcile it before changing the file.
 
 ## Templates
 
