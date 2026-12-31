@@ -1,0 +1,31 @@
+{
+  "providerModelPreferences": {
+    "acpRegistry_mistral_vibe": {
+      "hiddenModels": [],
+      "modelOrder": [
+        "mistral-5-0-flash"
+      ]
+    }
+  },
+  "idleCompaction": "onReturn",
+  "providerInstances": {
+    "acpRegistry_mistral_vibe": {
+      "driver": "acpRegistry",
+      "displayName": "Mistral Vibe",
+      "enabled": true,
+      "config": {
+        "agentId": "mistral-vibe",
+        "distribution": "auto",
+        "registryIconUrl": "https://cdn.agentclientprotocol.com/registry/v1/latest/mistral-vibe.svg"
+      }
+    },
+    "codex": {
+      "driver": "codex",
+      "enabled": true
+    },
+    "claudeAgent": {
+      "driver": "claudeAgent",
+      "enabled": true
+    }
+  }
+}

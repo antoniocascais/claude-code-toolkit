@@ -4,6 +4,8 @@ My Claude Code configs — grab what you need.
 
 ## What's Inside
 
+[Shared instructions for Codex and Vibe](AGENTS.md.example) · [Mistral Vibe setup](vibe/README.md) · [T3 Code settings](t3/README.md)
+
 ### Skills
 | Skill | Description |
 |-------|-------------|
@@ -69,7 +71,7 @@ Statusline & telemetry:
 - `bin/claude_code_capture_context.py` — Context-window capture for the statusline
 
 ### Config Template
-`CLAUDE.md.example` — Personal instructions template with:
+`AGENTS.md.example` — Personal instructions template with:
 - Long-run behaviour: when to keep going, when to stop, how to report
 - Git commit style guidelines
 - Code comment philosophy
@@ -108,7 +110,7 @@ That flag belongs to a single session, and the guard consumes it. Compact twice 
 
 The guard covers the `/compact` you type and nothing else. Blocking automatic compaction costs more than a missing log entry: when Claude Code compacts to recover from a full context window, a hook that blocks it surfaces the API error underneath and kills your request.
 
-`CLAUDE.md.example` opens with a Compact Instructions block that asks the summarizer to keep files, decisions, and pending work. Claude Code reloads `CLAUDE.md` after compaction rather than passing it to the summarizer, so treat that block as a nudge. The checkpoint file does the real work.
+`AGENTS.md.example` opens with a Compact Instructions block that asks the summarizer to keep files, decisions, and pending work. Claude Code reloads `CLAUDE.md` after compaction rather than passing it to the summarizer, so treat that block as a nudge. The checkpoint file does the real work.
 
 ## Setup
 
@@ -134,9 +136,16 @@ This processes `.example` templates, replacing paths with your config:
 ```
 
 **Renders** these `.example` templates into `<CONFIG_PATH>`, substituting your notes path:
-- `CLAUDE.md`
+- `AGENTS.md`
 - `commands/` — user/context
 - `skills/` — daily-log, note-taking (incl. `scripts/scan-daily-logs.sh`), planner
+
+Setup creates `CLAUDE.md` as a relative symlink to `AGENTS.md` when the
+destination is free. On upgrades, merge any personal changes from the old
+`CLAUDE.md` into `AGENTS.md` before replacing the old file with the link.
+For global Codex and Vibe instructions, link `~/.codex/AGENTS.md` and
+`~/.vibe/AGENTS.md` to the same rendered `<CONFIG_PATH>/AGENTS.md`.
+Edit `AGENTS.md.example` for changes that should survive regeneration.
 
 Everything else — the remaining skills, commands, and agents — is used straight from the repo checkout. Agents are also synced into `<CONFIG_PATH>/agents/`.
 

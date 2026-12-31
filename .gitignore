@@ -1,5 +1,6 @@
 # Personal configuration files (use .example versions as templates)
 CLAUDE.md
+AGENTS.md
 commands/user/context.md
 skills/daily-log/SKILL.md
 skills/note-taking/SKILL.md
@@ -26,3 +27,7 @@ skills/web-sandbox/logs/
 # They land here because the live skills folder is a symlink to this repo.
 skills/synced/
 skills/.trash/
+
+# Local T3 exports can include private provider and project settings.
+/t3/*.json
+/t3/userdata/

@@ -223,7 +223,7 @@ echo "Repository root: $REPO_ROOT"
 echo ""
 
 FILES=(
-    "CLAUDE.md"
+    "AGENTS.md"
     "commands/user/context.md"
     "skills/daily-log/SKILL.md"
     "skills/note-taking/SKILL.md"
@@ -257,6 +257,14 @@ for file in "${FILES[@]}"; do
 
     echo "✓ Created $target_file"
 done
+
+# Keep existing instructions intact when upgrading an older installation.
+claude_file="$CONFIG_PATH/CLAUDE.md"
+if [[ ! -e "$claude_file" && ! -L "$claude_file" ]]; then
+    ln -s AGENTS.md "$claude_file"
+elif [[ ! "$claude_file" -ef "$CONFIG_PATH/AGENTS.md" ]]; then
+    echo "Keeping $claude_file. Merge any personal instructions into $CONFIG_PATH/AGENTS.md before linking CLAUDE.md to it."
+fi
 
 # Make hook scripts executable
 chmod +x "${CONFIG_PATH}/skills/note-taking/scripts/scan-daily-logs.sh" 2>/dev/null || true
