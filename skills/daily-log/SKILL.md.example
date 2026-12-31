@@ -38,7 +38,8 @@ Exclude archived projects unless requested. Ask if the target is ambiguous
 or unknown. Keep the resolved destination inside the configured notes root.
 
 For a recap such as "what did we do today?", read and summarize the requested
-logs without writing or creating directories. Only append when authorized.
+logs and return immediately without writing or creating directories.
+Only append when authorized.
 
 For a write, resolve today's file using local time and inspect it before edits.
 If it contains a `<!-- notes-processed:` marker anywhere, **stop without
@@ -46,10 +47,8 @@ writing**. Explain that later scans can skip new entries. Ask whether to
 leave the file closed or reopen it for the new entry. Never append past the
 marker, silently remove it or create an alternate log to bypass it.
 
-Reopening requires explicit approval and the clean-repository recovery check
-in the note-taking skill (including a committed copy of the log). If the check
-cannot be completed, stop and ask. On success remove only the file-level
-marker and append in the same edit, preserving all promoted entries.
+Only explicit approval authorizes reopening. A missing, dismissed or timed-out
+answer leaves the file closed. Prepare the entry without touching the marker.
 
 ### Step 2: Summarize Session
 
@@ -114,8 +113,15 @@ Not everything needs a flag — only things with lasting value.
    ```
 
 4. Recheck the local date and file immediately before writing. If either changed, repeat Step 1.
-5. Append with a blank line between entries or create the file if absent.
-6. Verify the new entry appears once and earlier content is intact.
+5. For approved reopening, read Step 3 (Approval and recovery check) in the
+   installed `note-taking` skill. Immediately before writing, require a clean
+   whole vault repository and a tracked log identical to HEAD. If the procedure
+   is missing, outdated, fails or cannot be verified, stop without writing.
+   Explain the blocker and ask how to proceed. Refresh both skills together
+   if their versions differ.
+6. Append with a blank line between entries or create the file if absent.
+   For reopening, remove only the approved file-level marker in the same edit.
+7. Verify the new entry appears once and earlier entries and promotion flags are intact.
 
 ### Step 5: Report
 

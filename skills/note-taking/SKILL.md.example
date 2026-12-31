@@ -55,17 +55,21 @@ Proposed changes:
 ### Step 3: Approval and recovery check
 
 Ask once about the proposed changes using the available question mechanism.
-Include any removals, consolidations and promotion marker updates. For knowledge
-base changes ask separately about committing. Honor existing explicit approval.
+Include any removals, consolidations and promotion marker updates. Require
+explicit approval for writes. Honor approval already given within scope.
+Missing, dismissed or timed-out answers authorize nothing.
 A size target never authorizes pruning.
 
-Before the first write in a batch that removes, replaces, condenses or moves
+Immediately before the first write in a batch that removes, replaces, condenses or moves
 existing information, check every affected repository. This includes deleting
-files, changing promotion markers and reopening processed logs. Pure additions and read-only requests can proceed
+files, changing promotion markers and reopening processed logs.
+Pure additions and read-only requests can proceed
 without this check, subject to normal write authorization.
 
 - Resolve the repository from each target's actual parent directory with
-  `git -C "$dir" rev-parse --show-toplevel`. The current shell may be in another repo.
+  `git -C "$dir" rev-parse --show-toplevel`. For a new destination start at its
+  nearest existing ancestor. Run checks from the repository root without
+  `-C` when already there. Resolve paths relative to that root.
 - Require a successful `git -C "$root" status --porcelain=v1 --untracked-files=all --ignore-submodules=none`
   with empty output across the whole repository.
 - Verify each existing file being changed is tracked and recoverable from HEAD.
@@ -77,12 +81,23 @@ without this check, subject to normal write authorization.
   before writing anything**. Explain the blocker and ask whether to defer cleanup,
   do additions only, or arrange a reviewed commit first. Never auto-stage,
   commit, stash or discard work to satisfy the check. Recheck before retrying.
+- On an interrupted promotion, inspect the relevant diff read-only. Report
+  which approved items reached the destination and which markers remain pending.
+  If dirty, wait for a reviewed commit or other user-directed resolution.
+  After a fresh check, update only missing content or outstanding markers.
 
 ### Step 4: Execute
 
 Apply only approved changes. Check for concurrent edits before changing each
 file and stop on unexpected differences. Verify the destination before marking
 any source as promoted. Report paths, initial/final sizes and outstanding items.
+
+If changes remain uncommitted, explain that the next cleanup or promotion will
+stop until the repository is clean. Offer a separate commit for task notes or
+knowledge-base changes. Show the proposed diff and require explicit commit
+authorization. If unrelated changes are staged or the target had prior edits,
+stop and ask before staging or committing. Commit only approved paths and
+verify the resulting diff. Never include unrelated work.
 
 ---
 
@@ -129,8 +144,11 @@ After verifying each approved item in the destination, replace its exact
 `**→ notes.md**:` with `**✓ promoted**:`. On retry, reconcile existing
 destination text before inserting anything. Never mark a failed write as promoted.
 
-Only after all pending items in a file are resolved, append one
-`<!-- notes-processed: YYYY-MM-DDTHH:MM -->` marker. Never duplicate it.
+Keep today's log open for later sessions. Update individual promoted items
+but never add a file-level marker to today's log. Only close a log whose
+filename date is earlier than the current local day and whose pending items
+are all resolved. Append `<!-- notes-processed: YYYY-MM-DDTHH:MM -->` once
+when closing it. Leave undated or future files open.
 If pending entries coexist with a processed marker, report the inconsistency
 and ask how to reconcile it before changing the file.
 
