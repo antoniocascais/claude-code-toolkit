@@ -2,6 +2,7 @@
 description: Recovers project state from notes, recent sessions and relevant local Git evidence, or summarizes a matching knowledge-base topic. Use for read-only handovers.
 argument-hint: TOPIC
 allowed-tools: Read, LS, Glob, Grep
+disable-model-invocation: true
 ---
 
 Use `$ARGUMENTS` as the requested topic.
@@ -58,10 +59,14 @@ exist, use what is available.
 
 ## Reconcile with local evidence
 
-Only when the matched project clearly corresponds to the current checkout,
-inspect local changes and recent history with `git --no-optional-locks status --short --branch` and `git log -5 --oneline`. Skip Git for unrelated checkouts,
-including the notes vault itself when it merely stores the project's notes.
-If unavailable, identify the gap and continue from the documents.
+For a project handover, require a matching repository path, known remote
+identity or corroborating project metadata before inspecting the checkout.
+A similar folder name alone is insufficient. Skip Git for unrelated checkouts,
+including a vault that merely stores the notes.
+
+For a confirmed match, run `git --no-optional-locks status --short --branch`
+and `git log -5 --oneline`. If Git is unavailable or the association is
+uncertain, mention the gap and continue from the documents.
 
 Follow the current request. Prefer direct evidence for facts it establishes.
 A local commit does not prove a deployment or a remote merge. Compare dated

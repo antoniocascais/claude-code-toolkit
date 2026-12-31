@@ -27,3 +27,18 @@ if errors:
     raise SystemExit("\n".join(errors))
 PY
 }
+
+@test "both context entry points require explicit invocation and share one handover workflow" {
+  cd "$BATS_TEST_DIRNAME/.."
+  python3 - <<'PY'
+from pathlib import Path
+import yaml
+
+def workflow(path):
+    _, header, body = Path(path).read_text().split("---", 2)
+    assert yaml.safe_load(header)["disable-model-invocation"] is True, path
+    return body.strip().removeprefix('Use `$ARGUMENTS` as the requested topic.').strip()
+
+assert workflow("commands/user/context.md.example") == workflow("skills/user-context/SKILL.md.example")
+PY
+}
