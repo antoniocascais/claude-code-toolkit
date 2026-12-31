@@ -1,6 +1,6 @@
 # Example: Medium Skill (with references/)
 
-A skill with reference docs, allowed-tools, and arguments.
+A portable skill with optional API guidance and an output format.
 
 ## Directory Structure
 
@@ -17,8 +17,6 @@ api-report-generator/
 ---
 name: api-report-generator
 description: Generates API health reports from endpoint monitoring data. Use when creating API status reports, reviewing endpoint performance, or producing SLA compliance documentation.
-allowed-tools: Read Write Glob Grep Bash(curl:*)
-argument-hint: [output-format]
 ---
 ```
 
@@ -31,12 +29,12 @@ Generate API health reports from endpoint monitoring data.
 
 ### Step 1: Collect Data
 Gather endpoint status from the monitoring API.
-Use `$ARGUMENTS` for output format (default: markdown). Supported: markdown, html, csv.
+Use the requested output format (default: markdown). Supported: markdown, html, csv.
 
 ### Step 2: Analyze
 For each endpoint, calculate:
 - Uptime percentage (last 30 days)
-- Average response time (p50, p95, p99)
+- Response time percentiles (p50, p95, p99)
 - Error rate by status code
 
 Consult `references/api-patterns.md` for:
@@ -62,11 +60,3 @@ Back off and retry with exponential delay. See `references/api-patterns.md` for 
 ### Missing endpoints
 Some endpoints may not have 30 days of data. Note the gap in the report rather than failing.
 ```
-
-## Why this works
-
-- `argument-hint` enables quick invocation: `/api-report-generator html`
-- `references/api-patterns.md` keeps API-specific docs out of the body (progressive disclosure)
-- Explicit reference to reference file with bullet list of what it contains
-- Error handling covers realistic failure modes
-- Output format is parameterized via `$ARGUMENTS`

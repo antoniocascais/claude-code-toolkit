@@ -1,6 +1,6 @@
 ---
 name: pr-review
-description: Reviews code changes before merging, through a correctness/security lens and an SRE operational-risk lens. Use when reviewing PRs, checking staged changes, reviewing diffs, code review, merge readiness check, assessing deploy or rollback risk, or validating changes before commit/push.
+description: Reviews diffs, commits and PRs for correctness, security, deployment and rollback risk. Use for code review and merge readiness. For public disclosure and commit hygiene, use public-repo.
 allowed-tools: Read Glob Grep Bash(git diff:*) Bash(git status:*) Bash(git log:*) Bash(git show:*) Bash(git branch:*) Bash(git merge-base:*) Bash(gitleaks:*) Bash(trufflehog:*) Bash(trivy:*) Bash(shellcheck:*) Bash(npm audit:*) Bash(yarn audit:*) Bash(pip-audit:*) Bash(safety:*) Bash(tfsec:*) Bash(checkov:*) Bash(hadolint:*) AskUserQuestion
 license: AGPL-3.0-only
 metadata:
@@ -21,44 +21,35 @@ Unless explicitly stated otherwise, assume the repository is **publicly availabl
 - Error messages should not leak internal architecture
 - Be extra cautious with .env files, config files, CI/CD configs
 
-## Phase 1: Determine Scope
+## Phase 1: Determine scope
 
-**STOP. Use AskUserQuestion before anything else.**
+Use the requested scope and focus. Otherwise inspect the PR, branch and working
+tree to infer them. Ask only when plausible alternatives would change the review.
+Keep the review read-only unless edits were requested.
 
-Ask user to choose review scope:
-- Staged files only
-- Unstaged changes (working directory)
-- All uncommitted (staged + unstaged)
-- Current branch vs main (PR-style)
-- Specific commit or range
-- Other (specify)
+| Scope | Patch |
+|-------|-------|
+| Staged | `git diff --cached` |
+| Unstaged tracked edits | `git diff` |
+| All uncommitted | Inspect both patches and check `git diff HEAD` for their combined effect. List untracked files with `git ls-files --others --exclude-standard` and review them separately. |
+| PR or feature branch | `git diff "$base...$head"` |
+| Explicit endpoint comparison | `git diff "$from" "$to"` |
+| Single commit | `git show "$commit"` |
 
-**Do NOT run any git commands or tools until user responds.**
+For branch reviews, use the requested base, then the PR target, then the
+target remote's default branch. For example, resolve its local tracking ref
+with `git symbolic-ref --short "refs/remotes/$remote/HEAD"`. Verify the refs
+and merge base. If unavailable, use forge metadata and the PR patch or ask
+for the missing base. Check that the selected head matches the requested revision.
 
-After selection, get the diff:
-- Staged: `git diff --cached`
-- Unstaged: `git diff`
-- All uncommitted: `git diff HEAD`
-- Branch vs main: `git diff main...HEAD`
-- Commit: `git show <hash>`
-- Range: `git diff <from>..<to>`
+Use the same revisions, index flags and path filters for stats, file lists
+and patches. Inspect merge resolutions relative to the relevant parents.
 
-Also get changed files list: `git diff --name-only <appropriate args>`
+## Phase 2: Understand the problem
 
-## Phase 2: Understand the Problem
-
-**STOP. Use AskUserQuestion to confirm before proceeding.**
-
-Infer intent from:
-1. Branch name: `git branch --show-current`
-2. Commit messages: `git log main..HEAD --oneline` (or relevant range)
-
-Then use AskUserQuestion to confirm:
-> "Based on branch `feature/xyz` and commits, this PR appears to [inferred description]. Is this correct?"
-> - Yes, proceed
-> - No, let me explain
-
-**Do NOT proceed until user confirms.**
+Infer intent from the request, PR description and relevant commits
+(`git log --oneline "$base..$head"` for branch reviews). State material
+assumptions. Ask only if missing intent prevents a correctness judgment.
 
 ## Phase 3: Auto-Detect Stack
 
@@ -76,27 +67,44 @@ Note detected stack for context-aware analysis.
 
 ## Phase 4: Triage (large diffs only)
 
-If `git diff --stat` shows more than ~20 files or a few thousand lines, **do not read every file.** Reading a huge diff end-to-end produces a shallow review of everything instead of a deep review of what matters.
+For large changes, group the scoped diff by service or module. Follow any
+requested focus. Otherwise start with migrations, deployment paths, security
+boundaries and failure recovery. Continue through the remaining scope and
+identify any areas left unreviewed. Ask for priorities only if a real limit
+prevents covering the requested scope.
 
-Instead:
-1. Group the changed paths by area, service, or module.
-2. Flag the high-risk areas first: deploy manifests, Helm/Kustomize, Terraform/IaC, CI/CD pipelines, Dockerfiles, config/env/secrets, migrations, feature flags, networking, and anything touching runtime startup or health checks.
-3. Give a tight per-area summary — line counts and what each area appears to do.
-4. **Use AskUserQuestion to ask which areas to review deeply. Wait for the answer.**
+## Phase 5: Run scanners
 
-Then scope the remaining phases to the selected paths: `git diff main...HEAD -- <path>`.
+Check local tool availability and supported flags first. Report each relevant
+scanner's scope and outcome, including skipped checks and reasons, tool errors
+and partial coverage. Continue manual review when a scanner is unavailable.
+Redact sensitive values even in errors. Avoid sending code or credentials to
+external verification services without authorization.
 
-Skip this phase entirely for small diffs — the gate costs a round trip and buys nothing.
+Choose a Gitleaks command matching the review. Run from the repository root.
+Use verified commit IDs for history ranges.
 
-## Phase 5: Run Scanners
+| Scope | Command |
+|-------|---------|
+| Staged | `gitleaks git --pre-commit --staged --redact` |
+| Unstaged tracked edits | `gitleaks git --pre-commit --redact` |
+| Branch or outgoing commits | `gitleaks git --redact --log-opts="$base..$head"` |
+| Single commit | `gitleaks git --redact --log-opts="${commit}^!"` |
+| Individual untracked file | `gitleaks stdin --redact < "$file"` |
 
-Execute relevant scanners (skip silently if not installed):
+For all uncommitted work, combine the staged, unstaged and untracked checks.
+Scan outgoing history even when an addition disappears from the final diff.
+For a path-limited or endpoint-only review, pipe the exact selected patch to
+`gitleaks stdin --redact` with pipeline failure detection. This checks patch
+text including removed lines and context. Verify findings against the added
+lines and disclose missing history or path-based detection. Inspect merge-only
+changes separately if the history scan omits them.
 
-**Always run:**
-| Tool | Command |
-|------|---------|
-| gitleaks | `gitleaks detect --source . --verbose --no-git` |
-| trufflehog | `trufflehog filesystem . --only-verified` |
+Run other applicable scanners against the reviewed revision. If a tool needs
+the entire project or an installed environment, label its broader coverage
+and verify each finding against the diff. Skip it with a reason if the local
+checkout does not represent the target. Use TruffleHog only with a matching
+scope and authorized verification mode.
 
 **Stack-specific:**
 | Stack | Tool | Command |
@@ -199,10 +207,9 @@ Output a succinct markdown report:
 **Stack:** [detected tech stack]
 
 ### Scanner Results
-| Tool | Result |
-|------|--------|
-| gitleaks | [clean/N findings] |
-| ... | ... |
+| Tool | Scope | Result or reason skipped |
+|------|-------|--------------------------|
+| gitleaks | [revision range or patch] | [findings / clean / skipped / error] |
 
 ### Findings
 
