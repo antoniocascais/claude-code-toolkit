@@ -72,6 +72,8 @@ Use the note-taking skill when available and the findings or preferences would h
 
 # Git Commit Style
 
+- Before committing or pushing, check the visibility of the intended destination, including forks and non-default remotes.
+- For public or unknown visibility, use the `public-repo` skill to review the changes and commit messages before proceeding.
 - Focus on WHY, not what (the diff shows what)
 - Assume reviewer is senior engineer
 - Bad: "Add retry logic to API calls"
